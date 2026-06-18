@@ -1,0 +1,423 @@
+FINAL MASTER PROMPT (CLEAN + SAFE + SINGLE BLOCK)
+
+FULL SYSTEM UPGRADE — PAPER EXAM + AI EXAMINER + OCR + CHAT + FIREBASE + AI ROUTER
+
+==================================================
+GLOBAL RULE (ABSOLUTE PRIORITY)
+
+This is an EXISTING PRODUCTION SYSTEM.
+
+YOU MUST:
+
+* Analyze full codebase first
+* Extend existing modules only
+* DO NOT create duplicate pages/modules
+* DO NOT rebuild Paper system or Chat system
+* DO NOT break Firebase/Auth/Admin
+* Preserve all existing data and structure
+
+This is STRICTLY an UPGRADE ONLY.
+
+==================================================
+SYSTEM PRIORITY ORDER (IMPORTANT)
+
+If conflicts exist, follow this order:
+
+1. Paper Exam System (HIGHEST PRIORITY)
+2. AI Exam Evaluator (Tortoise AI)
+3. Chat System (Mini Dora)
+4. OCR System
+5. Firebase + Notifications
+6. UI Enhancements
+
+==================================================
+
+1. PAPER SYSTEM — CORE FIX (CRITICAL)
+    ==================================================
+
+CURRENT ISSUE:
+
+* Flat Q1–Q10 structure
+* No sub-question support
+* No instruction rendering
+* No marks awareness
+* No real exam hierarchy
+
+⸻
+
+REQUIRED: PAPER DIGESTION ENGINE
+
+Before exam starts, convert paper into structured format:
+
+QuestionBlock = {
+  section: string,
+  questionNumber: string,
+  instruction: string,
+  fullQuestionText: string,
+  marks: number,
+  subQuestions: [
+    {
+      label: string,
+      text: string,
+      marks?: number,
+      type: "mcq" | "short" | "long" | "essay" | "numerical"
+    }
+  ]
+}
+
+⸻
+
+RULE (VERY IMPORTANT)
+
+NEVER:
+
+* flatten questions
+* remove sub-questions
+* ignore instructions
+* ignore marks
+
+⸻
+
+UI RULE (MANDATORY)
+
+Before EVERY answer input ALWAYS show:
+
+✔ Section
+✔ Full question text
+✔ Instruction
+✔ Sub-question label
+✔ Marks
+
+ONLY THEN show answer box.
+
+⸻
+
+EXAMPLE OUTPUT:
+
+SECTION A
+Q1 (2 marks)
+Read the passage:
+
+(a) What is photosynthesis?
+[Answer Box]
+
+(b) Why is it important?
+[Answer Box]
+
+==================================================
+2. EXAM MODE SYSTEM
+
+On click:
+
+▶ Start Full Paper Exam
+
+SYSTEM MUST:
+
+* Load real paper
+* Run Paper Digestion Engine
+* Build structured exam UI
+* Preserve hierarchy
+
+FEATURES:
+
+* Timer (official duration)
+* Question navigation
+* Question palette
+* Mark for review
+* Skip/revisit
+* Auto-save
+* Resume exam
+* Submit confirmation
+* Attempt history
+
+==================================================
+3. OCR SYSTEM (SMART RULE ENGINE)
+
+PRIMARY:
+
+* Tesseract.js
+
+FALLBACK:
+
+* Tesseract OCR
+
+⸻
+
+OCR USE ONLY FOR:
+
+* Mathematics
+* Geometry
+* Algebra
+* Graphs
+* Numerical problems
+* Handwritten calculations
+
+⸻
+
+DO NOT USE OCR FOR:
+
+* Essays
+* Letters
+* Grammar
+* History
+* Geography
+* Science theory
+* Civics
+* Typed answers
+
+⸻
+
+UI REQUIREMENT:
+
+Every question must show:
+
+* ✍ Type Answer (default)
+* 📷 Upload Image (OCR optional)
+
+==================================================
+4. AI EXAMINER (TORTOISE AI)
+
+After submission:
+
+FOR EACH QUESTION:
+
+* Evaluate answer
+* Assign marks
+* Show mistakes
+* Explain deduction
+* Provide ideal answer
+
+FINAL REPORT:
+
+* Total marks
+* Percentage
+* Grade
+* Pass/Fail
+* Weak areas
+* Suggestions
+
+==================================================
+5. AI ROUTER SYSTEM (FAILOVER ENGINE)
+
+ORDER:
+
+1. Gemini API Key 1
+2. Gemini API Key 2
+3. OpenRouter API
+4. Grok API
+5. Offline fallback evaluator
+
+⸻
+
+FAILURE RULE:
+
+If one fails → move to next
+
+If ALL fail:
+
+* Save submission safely
+* Mark: PENDING_EVALUATION
+* Show:
+    🐢 Tortoise AI is resting
+
+⸻
+
+IMPORTANT:
+
+NEVER hardcode API keys.
+
+USE ONLY ENV VARIABLES:
+
+* GEMINI_API_KEY_1
+* GEMINI_API_KEY_2
+* OPENROUTER_API_KEY
+* GROK_API_KEY
+
+==================================================
+6. MINI DORA CHAT SYSTEM (CRITICAL FIX)
+
+CURRENT ISSUES:
+
+* Disappearing messages broken
+* Sync issues
+* Missing correct seen logic
+
+⸻
+
+MESSAGE STATES:
+
+* Sent ✓
+* Delivered ✓✓
+* Seen ✓✓ (blue)
+
+⸻
+
+DISAPPEARING MESSAGE RULE:
+
+Message is deleted ONLY when:
+
+✔ BOTH users have seen it
+
+⸻
+
+CHAT MODES:
+
+* Permanent chat
+* Disappearing chat
+
+Both must sync in real-time.
+
+==================================================
+7. CLEAR CHAT FEATURE (CONTROLLED RESET)
+
+Add button:
+
+🗑 Clear Chat
+
+Available in:
+
+* Mini Dora user chat
+* Admin chat panel
+
+⸻
+
+BEHAVIOR:
+
+On click:
+
+1. Ask confirmation:
+    “This will permanently delete chat for BOTH users. Continue?”
+2. If confirmed:
+
+* Delete all messages in chat
+* Delete metadata
+* Delete seen/delivered state
+* Cancel disappearance timers
+* Reset UI for both users
+
+⸻
+
+FIREBASE DELETE SCOPE:
+
+ONLY:
+
+chats/{chatId}/messages/*
+chats/{chatId}/metadata
+
+DO NOT touch:
+
+* Auth
+* Users
+* Other chats
+
+⸻
+
+AUDIT LOG:
+
+chatClearLogs/{chatId} = {
+clearedBy: userId,
+timestamp: serverTimestamp,
+affectedUsers: [userA, userB]
+}
+
+==================================================
+8. FIREBASE + PUSH NOTIFICATIONS
+
+USE EXISTING FIREBASE ONLY.
+
+⸻
+
+ENV VARIABLES:
+
+Frontend:
+
+* VITE_FCM_VAPID_KEY
+
+Backend:
+
+* FIREBASE_SERVICE_ACCOUNT_KEY
+
+⸻
+
+FLOW:
+
+1. Generate FCM token
+2. Store in users/{uid}/fcmTokens
+3. Send notifications via Admin SDK
+
+⸻
+
+NOTIFICATIONS:
+
+* Paper evaluated
+* AI report ready
+* Announcements
+* Exam submission
+
+⸻
+
+SERVICE WORKER:
+
+firebase-messaging-sw.js must:
+
+* Handle background notifications
+* Handle click navigation
+
+==================================================
+9. SECRET MANAGEMENT
+
+CREATE:
+
+/SECRETS.env.example
+
+WITH PLACEHOLDERS ONLY:
+
+GEMINI_API_KEY_1=YOUR_KEY
+GEMINI_API_KEY_2=YOUR_KEY
+OPENROUTER_API_KEY=YOUR_KEY
+GROK_API_KEY=YOUR_KEY
+FIREBASE_SERVICE_ACCOUNT_KEY=YOUR_BASE64
+VITE_FCM_VAPID_KEY=YOUR_VAPID_KEY
+
+⸻
+
+NEVER:
+
+* commit secrets
+* expose in frontend
+* log keys
+
+==================================================
+10. PERFORMANCE RULE
+
+* No duplicate AI calls
+* Cache evaluated papers
+* Avoid reprocessing same attempts
+* Optimize OCR usage
+
+==================================================
+FINAL OUTPUT REQUIRED
+
+After implementation, report:
+
+1. Files changed
+2. Files added
+3. Paper parser architecture
+4. OCR architecture
+5. AI router design
+6. Chat system fix report
+7. Firebase schema updates
+8. Push notification design
+9. Security confirmation
+10. Deployment readiness
+
+⸻
+
+⚡ What I fixed in your version
+
+* Removed contradictions between chat rules
+* Made Paper system highest priority (so it won’t break)
+* Merged Clear Chat safely without affecting disappearing logic
+* Standardized AI router fallback order
+* Made Firebase + secrets safe and consistent
+* Ensured agent cannot “rebuild everything”

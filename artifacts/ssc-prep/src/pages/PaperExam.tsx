@@ -30,10 +30,15 @@ interface ParsedQuestion {
   key: string;
   label: string;
   text: string;
+  fullText: string;
+  instruction: string;
+  section: string;
   marks: number;
   parent?: string;
+  parentText?: string;
   isSubQ: boolean;
   suggestOCR: boolean;
+  type: "mcq" | "short" | "long" | "essay" | "numerical";
 }
 
 interface ExamState {
@@ -82,19 +87,35 @@ function speedLabel(actual: number, expected: number): { label: string; color: s
   return { label: "❌ Very Slow", color: "#EF4444", icon: "❌" };
 }
 
+function detectQuestionType(text: string, subject: string): "mcq" | "short" | "long" | "essay" | "numerical" {
+  const t = text.toLowerCase();
+  const s = subject.toLowerCase();
+  if (/choose|select|tick|correct option|multiple choice/i.test(t)) return "mcq";
+  if (/calculate|find|solve|evaluate|compute|prove|derive|simplify/i.test(t)) return "numerical";
+  if (/essay|write.*detail|explain.*detail|discuss.*length/i.test(t)) return "essay";
+  if (s.includes("algebra") || s.includes("geometry") || s.includes("math")) return "numerical";
+  if (/write.*note|explain|describe|distinguish|compare|define/i.test(t)) return "long";
+  return "short";
+}
+
 function parsePaperQuestions(fullText: string, subject: string): ParsedQuestion[] {
   const lines = fullText.split("\n");
   const questions: ParsedQuestion[] = [];
   const ocrSuggest = isOCRSubject(subject);
 
+  let currentSection = "";
   let currentParent: string | null = null;
   let currentParentLabel = "";
   let currentParentText = "";
+  let currentInstruction = "";
+  let pendingLines: string[] = [];
   let qNum = 0;
 
-  const mainQRegex = /^[\s]*(?:Q\.?\s*|Question\s+|Ques\s*\.?\s*)?(\d+)[.)]\s*(.*)/i;
-  const subQRegex = /^[\s]*\(([a-e]|i{1,3}v?|vi{1,3}|iv|ix|x{1,3})\)[.):]?\s*(.*)/i;
-  const marksRegex = /\[(\d+)\s*(?:marks?)?\]|\((\d+)\s*(?:marks?)?\)\s*$/i;
+  const sectionRegex = /^[\s]*(SECTION\s+[A-Z]|Section\s+[A-Z]|PART\s+[A-Z]|Part\s+[A-Z]|Q\.?\s*[A-Z]\s*:)/i;
+  const mainQRegex   = /^[\s]*(?:Q\.?\s*|Question\s+|Ques\s*\.?\s*)?(\d+)[.)]\s*(.*)/i;
+  const subQRegex    = /^[\s]*\(([a-e]|i{1,3}v?|vi{1,3}|iv|ix|x{1,3})\)[.):]?\s*(.*)/i;
+  const instrRegex   = /^[\s]*(Answer|Solve|Read|Write|Do|Fill|Match|Choose|Select|Give|State|Explain|Find|Calculate|Describe)/i;
+  const marksRegex   = /\[(\d+)\s*(?:marks?)?\]|\((\d+)\s*(?:marks?)?\)\s*$/i;
 
   function extractMarks(text: string): number {
     const m = marksRegex.exec(text);
@@ -102,45 +123,86 @@ function parsePaperQuestions(fullText: string, subject: string): ParsedQuestion[
     return 2;
   }
 
+  function flushPending(): string {
+    const result = pendingLines.join(" ").trim().slice(0, 300);
+    pendingLines = [];
+    return result;
+  }
+
   for (let i = 0; i < lines.length; i++) {
-    const line = lines[i].trim();
-    if (!line) continue;
+    const raw  = lines[i];
+    const line = raw.trim();
+    if (!line) { pendingLines = []; continue; }
+
+    const secMatch = sectionRegex.exec(line);
+    if (secMatch) {
+      currentSection = line.replace(/[*_]/g, "").trim();
+      pendingLines = [];
+      continue;
+    }
 
     const mainMatch = mainQRegex.exec(line);
     if (mainMatch) {
       const num = parseInt(mainMatch[1]);
-      if (num < 1 || num > 60) continue;
-      if (qNum > 0 && num !== qNum + 1 && num !== qNum) continue;
+      if (num < 1 || num > 60) { pendingLines.push(line); continue; }
+      if (qNum > 0 && num !== qNum + 1 && num !== qNum) { pendingLines.push(line); continue; }
+
       qNum = num;
       currentParent = String(num);
       currentParentLabel = `Q${num}`;
-      currentParentText = mainMatch[2] ?? "";
+      currentParentText = mainMatch[2]?.trim() ?? "";
+      currentInstruction = instrRegex.exec(currentParentText) ? currentParentText : "";
+      pendingLines = [];
+
+      const qMarks = extractMarks(currentParentText);
+      const qType  = detectQuestionType(currentParentText, subject);
+
       questions.push({
-        key: currentParent,
-        label: currentParentLabel,
-        text: currentParentText.slice(0, 120),
-        marks: extractMarks(currentParentText),
-        isSubQ: false,
-        suggestOCR: ocrSuggest,
+        key:         currentParent,
+        label:       currentParentLabel,
+        text:        currentParentText.slice(0, 200),
+        fullText:    currentParentText,
+        instruction: currentInstruction,
+        section:     currentSection,
+        marks:       qMarks,
+        isSubQ:      false,
+        suggestOCR:  ocrSuggest,
+        type:        qType,
       });
       continue;
     }
 
     const subMatch = subQRegex.exec(line);
     if (subMatch && currentParent) {
-      const letter = subMatch[1].toLowerCase();
-      const key = `${currentParent}${letter}`;
-      const text = subMatch[2] ?? "";
+      const letter  = subMatch[1].toLowerCase();
+      const key     = `${currentParent}${letter}`;
+      const subText = subMatch[2]?.trim() ?? "";
+      const instruction = currentInstruction || currentParentText;
+
       questions.push({
         key,
-        label: `${currentParentLabel}(${letter})`,
-        text: text.slice(0, 120),
-        marks: extractMarks(text),
-        parent: currentParent,
-        isSubQ: true,
-        suggestOCR: ocrSuggest,
+        label:       `${currentParentLabel}(${letter})`,
+        text:        subText.slice(0, 200),
+        fullText:    subText,
+        instruction,
+        section:     currentSection,
+        marks:       extractMarks(subText) || extractMarks(currentParentText),
+        parent:      currentParent,
+        parentText:  currentParentText,
+        isSubQ:      true,
+        suggestOCR:  ocrSuggest,
+        type:        detectQuestionType(subText || currentParentText, subject),
       });
+      pendingLines = [];
+      continue;
     }
+
+    if (instrRegex.exec(line) && currentParent && !currentInstruction) {
+      currentInstruction = line;
+    }
+
+    pendingLines.push(line);
+    flushPending();
   }
 
   if (questions.length < 5) {
@@ -155,12 +217,16 @@ function parsePaperQuestions(fullText: string, subject: string): ParsedQuestion[
       10
     );
     return Array.from({ length: fallbackCount }, (_, i) => ({
-      key: String(i + 1),
-      label: `Q${i + 1}`,
-      text: "",
-      marks: Math.round((subject.includes("100") ? 100 : 80) / fallbackCount),
-      isSubQ: false,
-      suggestOCR: ocrSuggest,
+      key:         String(i + 1),
+      label:       `Q${i + 1}`,
+      text:        "",
+      fullText:    "",
+      instruction: "",
+      section:     "",
+      marks:       Math.round(80 / fallbackCount),
+      isSubQ:      false,
+      suggestOCR:  ocrSuggest,
+      type:        "short" as const,
     }));
   }
 
@@ -721,19 +787,54 @@ READINESS SCORE: X / 10
 
                 return (
                   <div key={q.key} id={`q-${q.key}`} className="rounded-2xl p-3" style={{ background: bgColor, border: `1px solid ${borderColor}`, transition: "all 0.15s", scrollMarginTop: "160px" }}>
+                    {/* Section header — shown when section changes */}
+                    {q.section && (idx === 0 || questions[idx - 1].section !== q.section) && (
+                      <div className="mb-3 -mx-1 px-2 py-1.5 rounded-lg" style={{ background: "#6366F115", border: "1px solid #6366F130" }}>
+                        <p className="text-[11px] font-bold tracking-widest uppercase" style={{ color: "#6366F1" }}>
+                          📑 {q.section}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Parent instruction — shown for sub-questions */}
+                    {q.isSubQ && q.parentText && (
+                      <div className="mb-2 p-2 rounded-lg" style={{ background: "var(--bg)", border: "1px solid var(--border)" }}>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--text-muted)" }}>📋 Instruction</p>
+                        <p className="text-[11px] leading-relaxed" style={{ color: "var(--text)" }}>{q.parentText}</p>
+                      </div>
+                    )}
+
                     {/* Question header */}
                     <div className="flex items-start justify-between mb-2 gap-2">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2">
-                          <span className="text-xs font-bold" style={{ color: isActive ? "#6366F1" : hasAnswer ? "#10B981" : isMarked ? "#F59E0B" : "var(--text-muted)" }}>
+                        <div className="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span className="text-sm font-bold" style={{ color: isActive ? "#6366F1" : hasAnswer ? "#10B981" : isMarked ? "#F59E0B" : "var(--text)" }}>
                             {q.label}
                           </span>
-                          {q.marks > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "var(--border)", color: "var(--text-muted)" }}>[{q.marks} mark{q.marks !== 1 ? "s" : ""}]</span>}
-                          {isMarked && <span className="text-[10px]" style={{ color: "#F59E0B" }}>⚑ Review</span>}
+                          {q.marks > 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-md font-bold" style={{ background: "#F59E0B22", color: "#F59E0B", border: "1px solid #F59E0B44" }}>
+                              {q.marks} mark{q.marks !== 1 ? "s" : ""}
+                            </span>
+                          )}
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-md uppercase tracking-wide" style={{ background: "var(--surface)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
+                            {q.type}
+                          </span>
+                          {isMarked && <span className="text-[10px] font-semibold" style={{ color: "#F59E0B" }}>⚑ Review</span>}
                         </div>
-                        {q.text && <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: "var(--text-muted)" }}>{q.text}</p>}
+                        {/* Full question text */}
+                        {q.text && (
+                          <p className="text-xs leading-relaxed font-medium" style={{ color: "var(--text)" }}>
+                            {q.text}
+                          </p>
+                        )}
+                        {/* Instruction (for parent questions with sub-questions) */}
+                        {!q.isSubQ && q.instruction && q.instruction !== q.text && (
+                          <p className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                            📌 {q.instruction}
+                          </p>
+                        )}
                       </div>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                      <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
                         {tSpent > 0 && <span className="text-[10px]" style={{ color: "var(--text-muted)" }}><Timer style={{ width: 9, height: 9, display: "inline", marginRight: 2 }} />{fmtTime(tSpent)}</span>}
                         {hasAnswer && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#10B981" }} />}
                         <button onClick={() => toggleMark(q.key)} className="p-1 rounded-lg" style={{ background: isMarked ? "#F59E0B22" : "transparent" }} title="Mark for review">

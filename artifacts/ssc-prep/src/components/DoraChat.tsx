@@ -1,11 +1,11 @@
 import { useState, useEffect, useRef } from "react";
-import { X, Send, Loader2, Check, CheckCheck, Timer, Lock } from "lucide-react";
+import { X, Send, Loader2, Check, CheckCheck, Timer, Lock, Trash2 } from "lucide-react";
 import { getCurrentUser } from "../lib/auth";
 import { storage } from "../lib/storage";
 import { getDoraSubTheme } from "../lib/doraMode";
 import {
   sendDoraMessage, subscribeToDoraMessages, markMessagesSeenBy,
-  setDoraMode, ensureDoraChat, getMessageStatus,
+  setDoraMode, ensureDoraChat, getMessageStatus, clearDoraChat,
   type DoraMessage, type ChatMode,
 } from "../lib/doraChat";
 import { doc, getDoc } from "firebase/firestore";
@@ -27,12 +27,28 @@ export default function DoraChat({ onClose }: Props) {
   const profile = storage.getProfile();
   const theme   = getDoraSubTheme();
 
-  const [messages, setMessages] = useState<DoraMessage[]>([]);
-  const [input, setInput]       = useState("");
-  const [sending, setSending]   = useState(false);
-  const [mode, setMode]         = useState<ChatMode>("permanent");
-  const [showModeMenu, setShowModeMenu] = useState(false);
+  const [messages, setMessages]       = useState<DoraMessage[]>([]);
+  const [input, setInput]             = useState("");
+  const [sending, setSending]         = useState(false);
+  const [mode, setMode]               = useState<ChatMode>("permanent");
+  const [showModeMenu, setShowModeMenu]     = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearing, setClearing]       = useState(false);
   const bottomRef = useRef<HTMLDivElement>(null);
+
+  async function handleClearChat() {
+    if (!uid) return;
+    setClearing(true);
+    try {
+      await clearDoraChat(uid, uid);
+      setMessages([]);
+    } catch {
+      alert("Failed to clear chat. Please try again.");
+    } finally {
+      setClearing(false);
+      setShowClearConfirm(false);
+    }
+  }
 
   const uid       = user?.uid ?? "";
   const userName  = profile?.name || user?.displayName || "Mini Dora User";
@@ -74,6 +90,28 @@ export default function DoraChat({ onClose }: Props) {
   return (
     <div style={{ position: "fixed", inset: 0, zIndex: 9999, background: theme.bg, display: "flex", flexDirection: "column" }}>
       <style>{`@keyframes dc-spin { to { transform: rotate(360deg); } }`}</style>
+
+      {/* ── Clear Chat Confirmation ── */}
+      {showClearConfirm && (
+        <div style={{ position: "fixed", inset: 0, zIndex: 10001, background: "rgba(0,0,0,0.7)", display: "flex", alignItems: "center", justifyContent: "center", padding: "0 24px" }}>
+          <div style={{ background: theme.surface, border: `1px solid ${theme.border}`, borderRadius: 24, padding: 24, width: "100%", maxWidth: 340 }}>
+            <div style={{ fontSize: 40, textAlign: "center", marginBottom: 12 }}>🗑️</div>
+            <p style={{ fontSize: 15, fontWeight: 700, color: theme.text, textAlign: "center", margin: "0 0 8px" }}>Clear Chat?</p>
+            <p style={{ fontSize: 12, color: theme.textMuted, textAlign: "center", lineHeight: 1.55, margin: "0 0 20px" }}>
+              This will permanently delete all messages for <strong>both you and admin</strong>. This cannot be undone.
+            </p>
+            <div style={{ display: "flex", gap: 10 }}>
+              <button onClick={() => setShowClearConfirm(false)} style={{ flex: 1, padding: "12px 0", borderRadius: 14, border: `1px solid ${theme.border}`, background: "transparent", color: theme.textMuted, fontSize: 13, fontWeight: 600, cursor: "pointer", fontFamily: "inherit" }}>
+                Cancel
+              </button>
+              <button onClick={handleClearChat} disabled={clearing} style={{ flex: 1, padding: "12px 0", borderRadius: 14, border: "none", background: "#EF4444", color: "#fff", fontSize: 13, fontWeight: 700, cursor: clearing ? "default" : "pointer", fontFamily: "inherit", display: "flex", alignItems: "center", justifyContent: "center", gap: 6 }}>
+                {clearing ? <Loader2 style={{ width: 14, height: 14, animation: "dc-spin 1s linear infinite" }} /> : <Trash2 style={{ width: 14, height: 14 }} />}
+                {clearing ? "Clearing…" : "Yes, Clear"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Header */}
       <div style={{
@@ -121,6 +159,11 @@ export default function DoraChat({ onClose }: Props) {
             </div>
           )}
         </div>
+
+        {/* Clear Chat button */}
+        <button onClick={() => { setShowModeMenu(false); setShowClearConfirm(true); }} title="Clear chat" style={{ background: "none", border: `1px solid ${theme.border}`, cursor: "pointer", borderRadius: 8, padding: "6px 8px", display: "flex", alignItems: "center" }}>
+          <Trash2 style={{ width: 14, height: 14, color: "#EF4444" }} />
+        </button>
 
         <button onClick={onClose} style={{ background: "none", border: "none", cursor: "pointer", padding: 8, borderRadius: 10 }}>
           <X style={{ width: 20, height: 20, color: theme.textMuted }} />

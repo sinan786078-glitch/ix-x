@@ -5,6 +5,32 @@ import {
 } from "firebase/firestore";
 import { db } from "./firebase";
 
+export async function clearDoraChat(uid: string, clearedBy: string): Promise<void> {
+  try {
+    const messagesRef = collection(db, "dora_chats", uid, "messages");
+    const q           = query(messagesRef, orderBy("sentAt", "asc"), limit(500));
+    const snap        = await getDocs(q);
+
+    await Promise.all(snap.docs.map(d => deleteDoc(d.ref)));
+
+    await updateDoc(doc(db, "dora_chats", uid), {
+      latestMessage: "",
+      unreadAdmin:   0,
+      unreadUser:    0,
+    });
+
+    await setDoc(doc(db, "chatClearLogs", `${uid}_${Date.now()}`), {
+      chatUid:       uid,
+      clearedBy,
+      clearedAt:     serverTimestamp(),
+      messagesDeleted: snap.size,
+    });
+  } catch (err) {
+    console.error("clearDoraChat failed:", err);
+    throw err;
+  }
+}
+
 export type ChatMode = "permanent" | "disappearing";
 
 export type MessageStatus = "sent" | "delivered" | "seen";

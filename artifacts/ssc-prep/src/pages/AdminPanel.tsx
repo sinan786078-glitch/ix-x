@@ -8,7 +8,7 @@ import {
 } from "../lib/cloudSync";
 import {
   subscribeToAllDoraChats, subscribeToDoraMessages, sendDoraMessage,
-  markDoraMessagesRead,
+  markDoraMessagesRead, clearDoraChat,
   type DoraChatMeta, type DoraMessage,
 } from "../lib/doraChat";
 import { doc, getDoc } from "firebase/firestore";
@@ -16,7 +16,7 @@ import { db } from "../lib/firebase";
 import {
   LogOut, Users, BarChart2, Megaphone,
   RefreshCw, ChevronDown, ChevronUp, Trophy, MessageCircle,
-  Send, ArrowLeft, Loader2,
+  Send, ArrowLeft, Loader2, Trash2,
 } from "lucide-react";
 
 type Tab = "analytics" | "users" | "announcements" | "chat";
@@ -94,7 +94,23 @@ export default function AdminPanel() {
   const [chatMessages, setChatMessages]       = useState<DoraMessage[]>([]);
   const [chatInput, setChatInput]             = useState("");
   const [chatSending, setChatSending]         = useState(false);
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [clearingChat, setClearingChat]       = useState(false);
   const chatBottomRef = useRef<HTMLDivElement>(null);
+
+  async function handleAdminClearChat() {
+    if (!selectedChat || !user) return;
+    setClearingChat(true);
+    try {
+      await clearDoraChat(selectedChat.uid, user.uid);
+      setChatMessages([]);
+    } catch {
+      alert("Failed to clear chat. Please try again.");
+    } finally {
+      setClearingChat(false);
+      setShowClearConfirm(false);
+    }
+  }
 
   const refresh = useCallback(async () => {
     setLoading(true);
@@ -447,8 +463,31 @@ export default function AdminPanel() {
         {/* ── Dora Chat — Individual ─────────────────────────────────────────── */}
         {tab === "chat" && selectedChat && (
           <div style={{ display:"flex", flexDirection:"column", height:"calc(100vh - 180px)" }}>
+
+            {/* Clear Chat Confirmation */}
+            {showClearConfirm && (
+              <div style={{ position:"fixed", inset:0, zIndex:9999, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", padding:"0 24px" }}>
+                <div style={{ background:"#18181B", border:"1px solid rgba(255,255,255,0.1)", borderRadius:24, padding:24, width:"100%", maxWidth:340 }}>
+                  <div style={{ fontSize:36, textAlign:"center", marginBottom:12 }}>🗑️</div>
+                  <p style={{ fontSize:15, fontWeight:700, color:"#fff", textAlign:"center", margin:"0 0 8px" }}>Clear Chat?</p>
+                  <p style={{ fontSize:12, color:"#71717A", textAlign:"center", lineHeight:1.55, margin:"0 0 20px" }}>
+                    This will permanently delete all messages for <strong style={{ color:"#fff" }}>{selectedChat.userName}</strong> and the admin. An audit log will be created.
+                  </p>
+                  <div style={{ display:"flex", gap:10 }}>
+                    <button onClick={() => setShowClearConfirm(false)} style={{ flex:1, padding:"11px 0", borderRadius:14, border:"1px solid rgba(255,255,255,0.1)", background:"transparent", color:"#A1A1AA", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>
+                      Cancel
+                    </button>
+                    <button onClick={handleAdminClearChat} disabled={clearingChat} style={{ flex:1, padding:"11px 0", borderRadius:14, border:"none", background:"#EF4444", color:"#fff", fontSize:13, fontWeight:700, cursor:clearingChat ? "default" : "pointer", fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}>
+                      {clearingChat ? <Loader2 style={{ width:14, height:14, animation:"adm-spin 1s linear infinite" }} /> : <Trash2 style={{ width:14, height:14 }} />}
+                      {clearingChat ? "Clearing…" : "Yes, Clear All"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             <div style={{ display:"flex", alignItems:"center", gap:10, marginBottom:14 }}>
-              <button onClick={() => setSelectedChat(null)} style={{ background:"none", border:"none", cursor:"pointer", color:"#A1A1AA", padding:"4px 8px 4px 0", display:"flex", alignItems:"center", gap:6, fontSize:13 }}>
+              <button onClick={() => { setSelectedChat(null); setShowClearConfirm(false); }} style={{ background:"none", border:"none", cursor:"pointer", color:"#A1A1AA", padding:"4px 8px 4px 0", display:"flex", alignItems:"center", gap:6, fontSize:13 }}>
                 <ArrowLeft style={{ width:16, height:16 }} /> Back
               </button>
               <div style={{ fontSize:20 }}>🦆</div>
@@ -456,6 +495,9 @@ export default function AdminPanel() {
                 <p style={{ fontSize:14, fontWeight:700, color:"#fff", margin:0 }}>{selectedChat.userName}</p>
                 <p style={{ fontSize:11, color:"#71717A", margin:0 }}>{selectedChat.userEmail || selectedChat.uid}</p>
               </div>
+              <button onClick={() => setShowClearConfirm(true)} title="Clear chat" style={{ background:"rgba(239,68,68,0.1)", border:"1px solid rgba(239,68,68,0.3)", borderRadius:10, padding:"6px 10px", cursor:"pointer", display:"flex", alignItems:"center", gap:5, color:"#EF4444", fontSize:11, fontWeight:600, fontFamily:"inherit" }}>
+                <Trash2 style={{ width:13, height:13 }} /> Clear
+              </button>
             </div>
 
             <div style={{ flex:1, overflow:"auto", display:"flex", flexDirection:"column", gap:10, paddingBottom:8 }}>
