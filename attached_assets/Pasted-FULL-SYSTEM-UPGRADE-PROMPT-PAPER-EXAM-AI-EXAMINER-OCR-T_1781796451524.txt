@@ -1,0 +1,347 @@
+FULL SYSTEM UPGRADE PROMPT — PAPER EXAM + AI EXAMINER + OCR + TIMER + FIREBASE + AI FAILOVER
+
+==================================================
+GLOBAL RULE (VERY IMPORTANT)
+
+Before making any changes:
+
+* Analyze the existing codebase first
+* Reuse existing systems wherever possible
+* DO NOT duplicate features
+* DO NOT create new pages or modules unnecessarily
+* DO NOT break Firebase, Auth, Papers, Admin, or Chat systems
+
+This is an UPGRADE, not a rebuild.
+
+==================================================
+DO NOT MODIFY (CRITICAL SYSTEMS)
+
+DO NOT modify:
+
+* Existing Papers database
+* Uploaded PDFs / images
+* Paper Viewer system
+* Firebase Authentication (Google Sign-In)
+* Admin system
+* Multi-admin system
+* Announcements system
+* Existing chat system logic
+* Existing Firestore structure
+
+The current system is SOURCE OF TRUTH.
+
+==================================================
+CORE GOAL
+
+Upgrade ONLY the existing Papers section:
+
+CURRENT:
+Paper → View Paper
+
+NEW:
+Paper → View Paper → ▶ Start Full Paper Exam
+
+DO NOT create a new section.
+
+==================================================
+VIEW PAPER (UNCHANGED)
+
+* Only displays paper
+* No timer
+* No scoring
+* No AI
+* No changes allowed
+
+==================================================
+START FULL PAPER EXAM (NEW SYSTEM)
+
+When user clicks:
+
+▶ Start Full Paper Exam
+
+System must:
+
+1. Load actual paper
+2. Parse real questions
+3. Detect:
+    * Sections
+    * Questions
+    * Sub-questions (a, b, c)
+    * Marks
+    * Question type
+4. Build dynamic exam UI from actual paper ONLY
+
+DO NOT generate fake questions
+DO NOT create Q1–Q10 templates
+
+==================================================
+QUESTION STRUCTURE HANDLING
+
+Example:
+
+Q1
+(a)
+(b)
+(c)
+
+Must become:
+
+Q1(a) → Answer box
+Q1(b) → Answer box
+Q1(c) → Answer box
+
+Preserve hierarchy and marks.
+
+==================================================
+EXAM FEATURES
+
+* Timer (real exam duration)
+* Question navigation
+* Question palette
+* Mark for review
+* Skip and return
+* Auto-save
+* Resume exam
+* Submit confirmation screen
+* Attempt history
+
+==================================================
+OCR SYSTEM (VERY IMPORTANT)
+
+Use:
+
+PRIMARY OCR:
+
+* Tesseract.js
+
+FALLBACK:
+
+* Tesseract OCR
+
+DO NOT use Gemini Vision for OCR
+
+⸻
+
+OCR ONLY FOR:
+
+* Maths
+* Geometry
+* Algebra
+* Graphs
+* Numerical solutions
+* Handwritten calculations
+* Construction problems
+
+⸻
+
+DO NOT USE OCR FOR:
+
+* Essays
+* Letters
+* Grammar
+* History
+* Geography
+* Science theory
+* Civics
+* Typed answers
+
+These must use normal text input.
+
+==================================================
+MANUAL OCR OVERRIDE
+
+Every question MUST show:
+
+Option 1:
+✍ Type Answer
+
+Option 2:
+📷 Upload Image (OCR)
+
+User can always choose manually.
+
+==================================================
+AI EXAMINER (TORTOISE AI)
+
+After submission:
+
+For each question:
+
+* Evaluate answer
+* Assign marks
+* Show mistakes
+* Explain deductions
+* Suggest improvements
+* Provide ideal answer
+
+Final report:
+
+* Total marks
+* Percentage
+* Grade
+* Pass/Fail
+
+==================================================
+TIME ANALYSIS SYSTEM
+
+Track:
+
+* Time per question
+* Time per section
+* Idle time
+* Revisit time
+* Total duration
+
+AI must compare:
+
+Expected Time vs Actual Time
+
+==================================================
+AI INSIGHTS
+
+Generate:
+
+* Fast sections
+* Slow sections
+* Weak topics
+* Strong topics
+* Speed classification:
+    🚀 Fast / ⚠ Slow / ❌ Very Slow
+
+==================================================
+STUDENT IMPROVEMENT ENGINE
+
+AI must generate:
+
+* Weak chapters
+* Study plan
+* Practice suggestions
+* Important questions
+* Readiness score
+
+==================================================
+ATTEMPT SYSTEM
+
+Store all attempts:
+
+* Attempt #1, #2, #3…
+* Answers
+* Marks
+* Timing data
+* AI report
+* OCR results
+
+Never overwrite attempts.
+
+==================================================
+AUTO SAVE + RESUME
+
+* Auto-save continuously
+* Resume unfinished exam
+* Restore exact question position
+
+==================================================
+FIREBASE STORAGE
+
+Store:
+
+* Answers
+* OCR results
+* Images
+* Scores
+* Reports
+* Timing analytics
+* Attempts
+
+==================================================
+TOKEN / AI FAILURE HANDLING
+
+Use multi-provider failover:
+
+1. Gemini Key 1
+2. Gemini Key 2
+3. OpenRouter
+4. Grok
+
+If ALL fail:
+
+* Save submission
+* Mark: PENDING_EVALUATION
+
+Show:
+🐢 Tortoise AI is resting
+Your answers are saved safely
+
+Retry automatically later.
+
+==================================================
+SECRET MANAGEMENT (CRITICAL)
+
+NEVER hardcode secrets.
+
+Store only in Replit Secrets:
+
+* GEMINI_API_KEY_1
+* GEMINI_API_KEY_2
+* OPENROUTER_API_KEY
+* GROK_API_KEY
+* VITE_FCM_VAPID_KEY
+* FIREBASE_SERVICE_ACCOUNT_KEY
+
+DO NOT expose secrets to frontend.
+
+DO NOT commit to GitHub.
+
+==================================================
+FIREBASE RULE
+
+Reuse existing Firebase project.
+
+DO NOT create new Firebase instance.
+
+DO NOT break authentication.
+
+==================================================
+DISAPPEARING CHAT SYSTEM (FIXED LOGIC)
+
+Modes:
+
+* Permanent Messages
+* Disappearing Messages
+
+Required behavior:
+
+* Message is deleted ONLY after BOTH users have seen it
+* Must maintain WhatsApp-style ticks:
+    ✓ Sent
+    ✓✓ Delivered
+    ✓✓ Seen
+* Sync read receipts in real time
+
+==================================================
+IMPORTANT CHANGE (CHAT FEATURE REMOVAL)
+
+Remove the following features completely:
+
+* ❌ Clear Chat button (Admin panel)
+* ❌ Clear Chat button (Mini Dora user)
+* ❌ Any manual chat deletion option
+
+Reason:
+System must be controlled, auditable, and prevent accidental data loss.
+
+==================================================
+OUTPUT REQUIRED
+
+After completion provide:
+
+1. Files changed
+2. Files added
+3. Firebase schema updates
+4. OCR architecture
+5. AI architecture
+6. Timer system design
+7. Queue system design
+8. Notification system design
+9. Security confirmation
+10. Deployment readiness status
