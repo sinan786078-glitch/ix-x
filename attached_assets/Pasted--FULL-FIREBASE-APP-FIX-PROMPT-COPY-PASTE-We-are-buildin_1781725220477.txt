@@ -1,0 +1,272 @@
+⸻
+
+🚀 FULL FIREBASE + APP FIX PROMPT (COPY PASTE)
+
+We are building a React (Vite) + Firebase study app with Google Authentication, Firestore, Admin Dashboard, Mini Dora Mode, Practice Tests, and full cloud sync.
+
+The system is partially working but has major architecture + sync issues. Fix everything below WITHOUT changing Firebase config or redesigning the app unnecessarily.
+
+⸻
+
+🔥 FIREBASE CONFIG (DO NOT CHANGE)
+
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+const firebaseConfig = {
+  apiKey: "AIzaSyDaB3NG6rU3YVZwQB9JharH6fA6QLDxkZo",
+  authDomain: "ix-x-study-companion.firebaseapp.com",
+  projectId: "ix-x-study-companion",
+  storageBucket: "ix-x-study-companion.firebasestorage.app",
+  messagingSenderId: "247955041187",
+  appId: "1:247955041187:web:63f56db982ef35c987c816",
+  measurementId: "G-43N7J23ZD3"
+};
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+⸻
+
+🔐 CURRENT FIRESTORE RULES (KEEP AS IS)
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // =========================
+    // USERS COLLECTION (APP DATA)
+    // =========================
+    match /users/{userId} {
+      allow read, write: if request.auth != null
+        && request.auth.uid == userId;
+    }
+
+    // =========================
+    // ANNOUNCEMENTS (ADMIN WRITES, USERS READ)
+    // =========================
+    match /announcements/{docId} {
+      allow read: if request.auth != null;
+
+      allow write: if request.auth != null
+        && request.auth.token.email == "sinanalekar9192@gmail.com";
+    }
+
+    // =========================
+    // ADMIN DATA (STRICTLY ADMIN ONLY)
+    // =========================
+    match /admin/{docId} {
+      allow read, write: if request.auth != null
+        && request.auth.token.email == "sinanalekar9192@gmail.com";
+    }
+
+    // =========================
+    // MINI DORA CHAT SYSTEM
+    // =========================
+    match /dora_chats/{chatId} {
+
+      // User can access only their own chat OR admin can access all
+      allow read, write: if request.auth != null &&
+        (
+          request.auth.uid == chatId ||
+          request.auth.token.email == "sinanalekar9192@gmail.com"
+        );
+
+      // Messages inside chat
+      match /messages/{messageId} {
+
+        allow read, write: if request.auth != null &&
+          (
+            request.auth.uid == chatId ||
+            request.auth.token.email == "sinanalekar9192@gmail.com"
+          );
+      }
+    }
+  }
+}
+⸻
+
+❌ CURRENT ISSUES TO FIX
+
+1. USER DATA NOT SYNCING
+
+* Google login works
+* But on re-login:
+    * username is asked again
+    * settings reset
+    * progress not restored
+* Firestore data exists but NOT properly loaded into UI
+
+⸻
+
+2. ADMIN PANEL SHOWS ZERO DATA
+
+* UI loads correctly
+* But all values are 0:
+    * Total users = 0
+    * Active users = 0
+* Error in console:
+    “Missing or insufficient permissions”
+
+⸻
+
+3. ANNOUNCEMENTS NOT WORKING
+
+* Admin can create announcements
+* But:
+    * not visible in main app
+    * no announcement icon appears
+
+⸻
+
+4. PRACTICE TEST SYSTEM BUG
+
+* If user exits test mid-way:
+    * test restarts from beginning
+* Completed tests NOT saved
+* No resume functionality
+
+⸻
+
+5. MINI DORA MODE ISSUES
+
+* On entering Mini Dora:
+    * asks username again (WRONG)
+* Should reuse same Firebase user
+* Settings not shared between modes
+* Exit button required on ALL tabs near:
+    * Love 💌 icon
+    * Tortoise 🐢 icon
+* Mode switching should NOT reset user
+
+⸻
+
+6. CLOUD SYNC FAILURE
+
+* Data not consistent across sessions/devices
+* Firestore not acting as single source of truth
+* Local state overriding cloud data
+
+⸻
+
+7. ADMIN DATA EMPTY
+
+* No analytics stored in Firestore
+* Admin dashboard reading wrong or empty collections
+
+⸻
+
+🧠 REQUIRED FIRESTORE STRUCTURE
+
+Use this structure:
+
+users/{uid}
+  profile
+  settings
+  progress
+  streaks
+  achievements
+  tests
+  miniDora
+  tortoiseAI
+announcements/{id}
+adminData/
+  analytics
+  usersSummary
+  appStats
+
+⸻
+
+🔧 REQUIRED FIXES
+
+1. AUTH FLOW
+
+* Use onAuthStateChanged
+* Prevent UI rendering before auth is ready
+
+⸻
+
+2. USER SYNC FIX
+
+On first login:
+
+* Create full user schema in Firestore if not exists
+* Merge existing data (DO NOT overwrite)
+
+⸻
+
+3. CLOUD SYNC SYSTEM
+
+* Firestore is single source of truth
+* Every update must sync immediately or batched
+* Remove localStorage as primary storage
+
+⸻
+
+4. ADMIN PANEL FIX
+
+* Do NOT directly scan /users incorrectly
+* Use adminData collection for analytics
+* Ensure queries do not violate Firestore rules
+
+⸻
+
+5. PRACTICE TEST FIX
+
+Must support:
+
+* resume test
+* save current question index
+* save answers
+* mark completed state properly
+
+⸻
+
+6. MINI DORA FIX
+
+* Must reuse SAME Firebase user
+* Mode toggle only (normal / mini-dora)
+* No new profile creation
+* Settings shared with main app
+* Exit button visible in all tabs
+
+⸻
+
+7. ANNOUNCEMENTS FIX
+
+* Use Firestore realtime listener
+* Show announcement icon in main UI when active
+
+⸻
+
+⚠️ IMPORTANT RULE
+
+Do NOT modify Firebase config or Firestore rules unless absolutely required.
+
+Focus ONLY on:
+
+* fixing architecture
+* fixing data flow
+* fixing Firestore usage
+* fixing sync logic
+* fixing admin queries
+
+⸻
+
+🎯 FINAL GOAL
+
+After fixes:
+
+✔ Login persists correctly
+✔ User data fully synced
+✔ Settings never reset
+✔ Admin shows real analytics
+✔ Announcements work
+✔ Tests resume properly
+✔ Mini Dora shares same profile
+✔ No permission errors
+✔ Firestore works as single source of truth
+
+⸻
+
+If anything is unclear, analyze existing code and fix directly instead of rebuilding entire system.
+
+⸻

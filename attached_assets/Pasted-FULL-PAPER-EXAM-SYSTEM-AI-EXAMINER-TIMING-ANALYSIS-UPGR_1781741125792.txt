@@ -1,0 +1,632 @@
+FULL PAPER EXAM SYSTEM + AI EXAMINER + TIMING ANALYSIS UPGRADE
+
+IMPORTANT
+
+The Papers section already exists in the application.
+
+DO NOT create a new Papers section.
+DO NOT create duplicate navigation.
+DO NOT create a separate Exam module.
+DO NOT create a second Papers page.
+
+Instead:
+
+- Reuse the existing Papers section.
+- Upgrade and redesign the current implementation.
+- Extend the current paper cards.
+- Extend the current paper viewer.
+- Preserve existing paper data.
+- Preserve existing categories.
+- Preserve existing paper architecture wherever possible.
+
+Analyze the current Papers implementation before making any changes.
+
+==================================================
+PAPERS SECTION UPGRADE
+==================================================
+
+Current:
+
+Paper
+→ View Paper
+
+Upgrade to:
+
+Paper
+→ View Paper
+→ Start Full Paper Exam
+
+Keep View Paper exactly as it is.
+
+Add:
+
+▶ Start Full Paper Exam
+
+==================================================
+VIEW PAPER
+==================================================
+
+No timer.
+No scoring.
+No answer submission.
+
+Just paper viewing.
+
+==================================================
+START FULL PAPER EXAM
+==================================================
+
+Create a real exam simulation.
+
+Features:
+
+- Exam timer
+- Question navigation
+- Save progress automatically
+- Resume unfinished paper
+- Submit paper
+- Review answers before submission
+- Question palette
+- Mark for review
+- Skip and return later
+
+==================================================
+REAL EXAM TIMER
+==================================================
+
+Every paper must have its official board duration.
+
+Examples:
+
+- 2 Hours
+- 2.5 Hours
+- 3 Hours
+
+Use actual paper duration where available.
+
+Show:
+
+⏱ Time Remaining
+
+throughout the exam.
+
+==================================================
+QUESTION TYPES
+==================================================
+
+MCQ
+
+- Select option
+- Auto-checkable
+
+--------------------------------------------------
+
+Fill In The Blanks
+
+- Type answer
+- AI evaluates
+
+--------------------------------------------------
+
+One Word Answers
+
+- Type answer
+- AI evaluates
+
+--------------------------------------------------
+
+Short Answers
+
+- Text input
+- AI evaluates
+
+--------------------------------------------------
+
+Long Answers
+
+- Large answer box
+- AI evaluates
+
+--------------------------------------------------
+
+Essay / Letter / Report / Composition
+
+- Large answer box
+- Tortoise AI evaluates like a real examiner
+
+==================================================
+OCR USAGE RULES
+==================================================
+
+Use OCR ONLY when required.
+
+OCR SHOULD BE USED FOR:
+
+- Mathematics
+- Algebra
+- Geometry
+- Construction
+- Graph questions
+- Numerical solutions
+- Handwritten calculations
+- Handwritten solution uploads
+
+Provide:
+
+📷 Upload Solution Photo
+
+Workflow:
+
+User solves on paper
+→ Uploads clear image
+→ OCR extracts content
+→ Tortoise AI evaluates
+
+--------------------------------------------------
+
+DO NOT USE OCR FOR:
+
+- English essays
+- English grammar
+- Letter writing
+- Report writing
+- Marathi answers
+- Hindi answers
+- Science theory
+- History answers
+- Geography answers
+- Civics answers
+- Typed short answers
+- Typed long answers
+
+For those questions:
+
+Use normal text input.
+
+Send text directly to Tortoise AI.
+
+Benefits:
+
+- Higher accuracy
+- Faster evaluation
+- Lower token usage
+- Fewer OCR mistakes
+
+==================================================
+AI EXAMINER
+==================================================
+
+After submission:
+
+Tortoise AI acts as a real board examiner.
+
+For EACH question:
+
+- Evaluate answer
+- Award marks
+- Explain marks awarded
+- Explain marks deducted
+- Show mistakes
+- Suggest improvements
+- Show ideal answer
+
+==================================================
+FULL PAPER EVALUATION
+==================================================
+
+After all questions are checked:
+
+Calculate:
+
+- Total Marks
+- Marks Obtained
+- Percentage
+- Grade
+- Pass/Fail
+- Time Taken
+
+==================================================
+DETAILED EXAMINER REPORT
+==================================================
+
+Generate a detailed report.
+
+Show:
+
+Strengths
+
+Examples:
+
+✓ Good grammar
+✓ Strong concepts
+✓ Accurate calculations
+✓ Good presentation
+
+Weaknesses
+
+Examples:
+
+✗ Missing keywords
+✗ Calculation errors
+✗ Weak answer structure
+✗ Poor time management
+
+==================================================
+AI IMPROVEMENT REPORT
+==================================================
+
+Generate personalized improvement advice.
+
+Examples:
+
+Focus on:
+
+- Geometry
+- Trigonometry
+- Grammar
+- Map Reading
+- Science Numericals
+
+Show:
+
+- Weak chapters
+- Recommended revision
+- Recommended practice
+- Recommended important questions
+
+==================================================
+AI RECOMMENDATION ENGINE
+==================================================
+
+Exam results must automatically influence:
+
+- Study recommendations
+- Readiness score
+- Revision recommendations
+- Important Questions
+- Practice Tests
+- Subject priorities
+
+The study system should become smarter after every paper attempt.
+
+==================================================
+TIME MANAGEMENT ANALYSIS
+==================================================
+
+A full paper exam is not only about marks.
+
+The system must also analyze:
+
+- Time management
+- Question speed
+- Section speed
+- Time wastage
+- Exam strategy
+
+==================================================
+QUESTION TIMING TRACKING
+==================================================
+
+Track:
+
+- Time spent per question
+- Time spent per section
+- Time spent revisiting questions
+- Time spent idle
+- Total paper duration
+
+Store this data with the attempt.
+
+==================================================
+SECTION TIMING ANALYSIS
+==================================================
+
+After submission:
+
+Analyze:
+
+- Fastest section
+- Slowest section
+- Time-consuming questions
+- Questions skipped initially
+- Questions revisited
+
+==================================================
+AI TIME MANAGEMENT REPORT
+==================================================
+
+Tortoise AI should behave like an exam mentor.
+
+Examples:
+
+✓ Excellent time management
+
+✓ Finished paper with 18 minutes remaining
+
+✓ Strong speed in MCQs
+
+✗ Spent too much time on Geometry
+
+✗ Essay section consumed 35% of total paper time
+
+✗ History long answers took longer than expected
+
+==================================================
+EXPECTED VS ACTUAL TIME
+==================================================
+
+For every question and section:
+
+Compare:
+
+Expected Time
+vs
+Actual Time
+
+Example:
+
+Question 12
+
+Expected:
+3 minutes
+
+Actual:
+8 minutes
+
+Analysis:
+
+"You spent significantly longer than expected on this question. This may indicate uncertainty in this topic."
+
+==================================================
+SPEED CLASSIFICATION
+==================================================
+
+Classify:
+
+🚀 Very Fast
+
+✓ Efficient
+
+⚠ Slightly Slow
+
+❌ Too Slow
+
+for:
+
+- Questions
+- Sections
+- Overall paper
+
+==================================================
+AI IMPROVEMENT SUGGESTIONS
+==================================================
+
+Generate personalized advice.
+
+Examples:
+
+"You lost approximately 20 minutes in Geometry."
+
+"You should practice Algebra timed exercises."
+
+"You answer MCQs quickly but spend too much time on descriptive answers."
+
+"You should start with Section B before attempting Section C."
+
+==================================================
+READINESS IMPACT
+==================================================
+
+Time management should influence readiness.
+
+Both:
+
+- Accuracy
+- Speed
+
+must affect readiness.
+
+==================================================
+AUTO SAVE
+==================================================
+
+Continuously save:
+
+- Answers
+- Question status
+- Time spent
+- Current position
+
+If app closes:
+
+User can continue later.
+
+==================================================
+RESUME EXAM
+==================================================
+
+If paper was not submitted:
+
+Show:
+
+▶ Resume Exam
+
+Continue from exact position.
+
+==================================================
+ATTEMPT HISTORY
+==================================================
+
+Store all attempts.
+
+Show:
+
+Attempt #1
+Attempt #2
+Attempt #3
+
+Each attempt should show:
+
+- Date
+- Score
+- Percentage
+- Total Time
+- Question Timing
+- Section Timing
+- Examiner Report
+- AI Timing Analysis
+
+==================================================
+RETAKE PAPER
+==================================================
+
+Allow unlimited retakes.
+
+Retake should create:
+
+New Attempt
+
+Do NOT overwrite old attempts.
+
+==================================================
+ANSWER STORAGE
+==================================================
+
+Store:
+
+- User answers
+- OCR results
+- Uploaded solution images
+- AI feedback
+- Marks
+- Reports
+
+inside Firebase.
+
+==================================================
+TOKEN EXHAUSTION PROTECTION
+==================================================
+
+If Tortoise AI tokens are available:
+
+Evaluate immediately.
+
+If tokens are exhausted:
+
+NEVER lose data.
+
+Store:
+
+- Answers
+- Images
+- OCR results
+- Metadata
+- Submission
+
+in Firebase.
+
+Mark paper as:
+
+PENDING AI EVALUATION
+
+Show:
+
+🐢 Tortoise AI is currently resting.
+
+Your paper has been saved safely.
+
+Evaluation will begin automatically when Tortoise AI becomes available again.
+
+You will be notified when checking is complete.
+
+==================================================
+BACKGROUND EVALUATION QUEUE
+==================================================
+
+Implement a queue system.
+
+When tokens become available:
+
+- Resume evaluation automatically
+- Check pending papers
+- Generate reports
+- Save results
+
+No user action required.
+
+==================================================
+NOTIFICATIONS
+==================================================
+
+When evaluation completes:
+
+Send notification:
+
+📄 Paper Checked
+
+"Tortoise AI has finished evaluating your paper."
+
+Tap to view report.
+
+==================================================
+AI LEARNING ENGINE
+==================================================
+
+Over time Tortoise AI should learn patterns.
+
+Examples:
+
+- User consistently spends too much time on Geometry.
+- User is fast in History but slow in Science numericals.
+- User rushes through MCQs and makes careless mistakes.
+- User performs well in theory but struggles in application questions.
+
+Use these patterns to generate smarter future:
+
+- Study recommendations
+- Revision plans
+- Practice tests
+- Important questions
+- Readiness scores
+
+==================================================
+PERFORMANCE
+==================================================
+
+Avoid duplicate evaluations.
+
+Cache completed evaluations.
+
+Do not re-check already checked attempts.
+
+Only re-check when:
+
+- User starts a new attempt
+- User retakes the paper
+
+==================================================
+OUTPUT REQUIRED
+==================================================
+
+After implementation provide:
+
+1. Files Modified
+2. Files Created
+3. Firestore Schema Changes
+4. Storage Structure
+5. OCR Architecture
+6. AI Evaluation Architecture
+7. Queue System Architecture
+8. Notification Architecture
+9. Token Exhaustion Handling
+10. Resume Exam Architecture
+11. Attempt History Architecture
+12. Retake Architecture
+13. AI Timing Analysis Architecture
+14. AI Recommendation Architecture
+15. Firebase Manual Steps
+16. Any New Firestore Rules Required
+17. Any New Environment Variables Required
+18. Testing Instructions
+
+Implement this as a complete AI-powered Maharashtra SSC board exam simulation system integrated into the EXISTING Papers section.

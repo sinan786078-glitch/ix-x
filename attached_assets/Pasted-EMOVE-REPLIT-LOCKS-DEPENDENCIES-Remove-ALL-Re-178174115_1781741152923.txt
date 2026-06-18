@@ -1,0 +1,109 @@
+EMOVE REPLIT LOCKS / DEPENDENCIES
+
+==================================================
+
+Remove ALL Replit-specific constraints:
+
+- Remove any .replit enforced scripts
+
+- Remove Replit agent / artifacts dependencies
+
+- Remove Replit-only environment variables
+
+- Remove pnpm-only enforcement (must allow npm OR pnpm)
+
+- Remove any "sh", "rm", or Linux-only scripts in package.json
+
+- Remove any preinstall scripts that block installation
+
+- Remove workspace restrictions that depend on Replit runtime
+
+==================================================
+
+FIX PACKAGE SYSTEM
+
+Ensure:
+
+- Project works with both:
+
+  - npm install / npm run dev
+
+  - pnpm install / pnpm run dev
+
+- No package manager is forced
+
+- No install-time blocking scripts exist
+
+If any preinstall script exists:
+
+→ DELETE IT completely
+
+==================================================
+
+FIX BUILD SYSTEM
+
+Ensure:
+
+- Vite + React runs properly on Windows
+
+- Fix Rollup native dependency issues:
+
+  - @rollup/rollup-win32-x64-msvc
+
+- Fix optional dependency handling issues
+
+- Ensure build works using:
+
+  - npm run build
+
+==================================================
+
+FIREBASE CONFIG SAFETY
+
+Ensure:
+
+- Firebase config uses environment variables (.env)
+
+- No hardcoded secrets in code
+
+- Firestore rules remain unchanged
+
+- Admin access logic preserved
+
+==================================================
+
+MONOREPO HANDLING
+
+If workspace structure exists:
+
+- Ensure each app runs independently
+
+- Fix broken recursive dev scripts
+
+- Ensure correct dev entry points
+
+- Remove Replit-specific workspace linking issues
+
+==================================================
+
+FINAL OUTPUT REQUIREMENT
+
+After applying all fixes:
+
+✔ Ensure project runs locally without Replit
+
+✔ Ensure build succeeds without errors
+
+✔ Ensure no dependency crashes (Rollup/Vite fixes applied)
+
+✔ Ensure project is fully deployment-ready for Vercel
+
+DO NOT:
+
+- Explain changes
+
+- Describe fixes
+
+- Ask questions
+
+Just apply fixes and ensure the project runs anywhere

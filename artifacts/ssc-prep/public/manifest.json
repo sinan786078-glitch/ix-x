@@ -1,0 +1,62 @@
+{
+  "name": "ix:x — SSC Prep",
+  "short_name": "ix:x",
+  "description": "A complete Maharashtra SSC (Class 10) exam prep app. Board papers, predicted papers, quizzes, and AI study companion.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#09090B",
+  "theme_color": "#6366F1",
+  "orientation": "portrait-primary",
+  "categories": ["education"],
+  "lang": "en",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ],
+  "screenshots": [],
+  "shortcuts": [
+    {
+      "name": "Study",
+      "url": "/study",
+      "description": "Go to study chapters"
+    },
+    {
+      "name": "Papers",
+      "url": "/papers",
+      "description": "View board papers"
+    },
+    {
+      "name": "Practice Tests",
+      "url": "/tests",
+      "description": "Take practice tests"
+    }
+  ]
+}

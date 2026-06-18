@@ -1,0 +1,184 @@
+⸻
+
+🚀 AI RECOMMENDATION ENGINE (STUDY APP UPGRADE PROMPT)
+
+We are building a React (Vite) + Firebase study app with an existing Intelligent Study System (subjects, topics, mastery tracking, revision engine).
+
+Now add an AI Recommendation Engine that suggests the next best topic for each user based on performance.
+
+Do NOT break existing Firebase structure, auth, admin panel, or study system. Only enhance it.
+
+⸻
+
+🧠 CORE GOAL
+
+Implement a system that automatically recommends:
+
+“What should the student study NEXT?”
+
+Like Duolingo / BYJU’S style adaptive learning.
+
+⸻
+
+📊 INPUT DATA (FROM FIREBASE)
+
+Use existing structure:
+
+users/{uid}/progress
+{
+  subjects: {
+    subjectName: {
+      topics: {
+        topicName: {
+          mastery: 0-100,
+          accuracy: number,
+          attempts: number,
+          lastPracticed: timestamp,
+          status: "weak | medium | strong",
+          pyqFrequency: number
+        }
+      }
+    }
+  }
+}
+
+⸻
+
+🧠 RECOMMENDATION ENGINE LOGIC
+
+Create a function:
+
+getNextRecommendedTopic(userProgress)
+
+⸻
+
+🔥 PRIORITY RULES (IMPORTANT)
+
+The system must rank topics using this priority order:
+
+1. 🔴 WEAK TOPICS FIRST
+
+* mastery < 40
+* accuracy low
+* not practiced recently
+
+2. 🟡 DUE FOR REVISION
+
+* spaced repetition due
+* lastPracticed > 3/7/14/30 day cycle
+
+3. 📊 HIGH PYQ FREQUENCY
+
+* topics that appear often in exams
+
+4. ⚠️ RECENTLY FAILED TOPICS
+
+* incorrect answers in tests
+
+5. 🟢 NEW TOPICS (ONLY IF ABOVE ARE DONE)
+
+⸻
+
+🧠 SCORING SYSTEM (CORE ENGINE)
+
+Each topic gets a score:
+
+score =
+  (100 - mastery) * 0.4 +
+  (pyqFrequency * 10) * 0.2 +
+  (failureRate * 100) * 0.2 +
+  (revisionDue ? 30 : 0) +
+  (recencyFactor)
+
+Sort descending → highest score = next recommendation.
+
+⸻
+
+📌 OUTPUT FORMAT
+
+{
+  recommendedSubject: "English",
+  recommendedTopic: "Prose Comprehension",
+  reason: "Low mastery + high PYQ frequency + revision due",
+  priority: "HIGH",
+  estimatedTime: "6h",
+  difficulty: "medium"
+}
+
+⸻
+
+🎯 UI INTEGRATION
+
+Add in Home Screen:
+
+📌 “Next Recommended Study”
+
+Show:
+
+* Subject
+* Topic
+* Why it is recommended
+* Start button
+
+⸻
+
+🔁 DYNAMIC UPDATE RULE
+
+Recommendation MUST update when:
+
+* user completes a topic
+* user fails a test
+* user completes revision
+* daily login
+* mastery changes
+
+Use realtime recalculation.
+
+⸻
+
+🧠 CROSS-SUBJECT INTELLIGENCE
+
+System must NOT stick to one subject.
+
+It should balance:
+
+* weak subjects first
+* then strongest reinforcement
+* then new topics
+
+⸻
+
+⚠️ IMPORTANT RULES
+
+* Do NOT break existing Firestore structure
+* Do NOT create duplicate progress systems
+* Do NOT use local-only logic
+* Firestore is single source of truth
+* Must work with Mini Dora mode AND normal mode
+* Must integrate with admin analytics system
+
+⸻
+
+🔥 FINAL GOAL
+
+After implementation:
+
+✔ App suggests next topic automatically
+✔ Weak areas prioritized
+✔ Smart revision scheduling
+✔ Exam-focused learning path
+✔ Adaptive AI-like study flow
+✔ Fully synced across devices
+✔ Works with existing study system
+
+⸻
+
+🚀 OPTIONAL (IF POSSIBLE)
+
+If data is insufficient, enhance recommendation using:
+
+* past test results
+* papers section analysis (ONLY for pattern learning, NOT UI duplication)
+* subject difficulty trends
+
+⸻

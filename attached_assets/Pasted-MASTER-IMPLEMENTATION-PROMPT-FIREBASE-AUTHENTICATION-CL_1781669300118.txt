@@ -1,0 +1,221 @@
+MASTER IMPLEMENTATION PROMPT
+
+FIREBASE AUTHENTICATION + CLOUD SAVE + ADMIN PANEL (VERCEL + GITHUB READY)
+
+⸻
+
+IMPORTANT CONTEXT
+
+This project is being migrated from Replit to:
+
+* GitHub (source control)
+* Vercel (deployment)
+* Firebase (backend services)
+
+⸻
+
+STRICT RULES
+
+DO NOT USE:
+
+* Replit Auth
+* Replit Database
+* Replit KV
+* Replit Storage
+* Replit Secrets as storage
+* Any Replit backend services
+
+ONLY USE:
+
+* Firebase Auth
+* Firestore Database
+* Firebase Analytics (optional)
+* LocalStorage / IndexedDB for offline cache
+
+⸻
+
+🔥 FIREBASE CONFIG (DO NOT CHANGE)
+Use this exact configuration:
+// Import the functions you need from the SDKs you need
+import { initializeApp } from "firebase/app";
+import { getAnalytics } from "firebase/analytics";
+
+// Your web app's Firebase configuration
+const firebaseConfig = {
+  apiKey: "AIzaSyDaB3NG6rU3YVZwQB9JharH6fA6QLDxkZo",
+  authDomain: "ix-x-study-companion.firebaseapp.com",
+  projectId: "ix-x-study-companion",
+  storageBucket: "ix-x-study-companion.firebasestorage.app",
+  messagingSenderId: "247955041187",
+  appId: "1:247955041187:web:63f56db982ef35c987c816",
+  measurementId: "G-43N7J23ZD3"
+};
+
+// Initialize Firebase
+const app = initializeApp(firebaseConfig);
+const analytics = getAnalytics(app);
+
+STEP 1: ANALYZE EXISTING PROJECT
+
+Before coding:
+
+* Identify all existing storage systems
+* Identify user profile system
+* Identify settings/theme system
+* Identify progress tracking system
+* Identify achievements system
+* Identify streak system
+* Identify Tortoise AI module
+* Identify chat system
+* Identify any Replit dependencies
+
+DO NOT duplicate systems.
+MODIFY existing systems.
+
+⸻
+
+🔐 STEP 2: FIREBASE AUTH (GOOGLE LOGIN ONLY)
+
+Implement:
+
+* Google Sign-In
+* Persistent login session
+* Auto redirect flow
+* ⁠LOGIN FLOW
+
+If user NOT logged in:
+
+Show Login Screen:
+IX
+IX:X
+AI Study Companion
+for Maharashtra SSC
+IX
+IX:X
+AI Study Companion
+for Maharashtra SSC
+Continue with Google
+After login → redirect to Home.
+USER PROFILE STORAGE (Firestore)
+Store in:
+users/{uid}
+Fields
+{
+  profile: {
+    uid,
+    name,
+    email,
+    photoURL,
+    createdAt,
+    lastLogin
+  },
+  progress,
+  achievements,
+  settings,
+  streaks,
+  mockTests,
+  readinessScores,
+  revisionLists,
+  importantQuestions,
+  miniDoraPreferences,
+  tortoiseAI: {
+    usageCount,
+    explainedQuestions,
+    simplifyRequests
+  }
+}
+
+☁️ STEP 3: CLOUD SAVE SYSTEM
+
+Automatically sync:
+
+* Study progress
+* Completed chapters
+* Achievements
+* Streaks
+* Mock test scores
+* Settings
+* Theme
+* Revision lists
+* Important questions
+* Mini Dora preferences
+SYNC LOGIC
+User action → update state → save to Firestore → update local cache
+If offline → save to local cache → sync when online
+🔁 STEP 4: CLOUD SYNC (CROSS DEVICE)
+
+Example:
+
+Phone login → study → close app → laptop login → full restore automatically
+🔒 STEP 5: FIRESTORE SECURITY RULES
+
+Rules:
+
+* Users can only access their own data (users/{uid})
+* Public access = blocked
+* Admin email has full access
+* ⁠Admin email:
+*sinanalekar9192@gmail.com
+* ⁠👑 STEP 6: ADMIN PANEL (/admin)
+
+Access Control:
+Only allow:sinanalekar9192@gmail.com
+Block everyone else completely.
+ADMIN FEATURES
+
+📊 Analytics
+
+* Total users
+* Daily / weekly / monthly active users
+* Study sessions
+* Mock tests
+* Achievements
+* Streaks
+* Revision saves
+* Tortoise AI usage
+* ⁠👤 USER MANAGEMENT
+
+* View users
+* View progress
+* View streaks
+* View achievements
+* View last login
+* ⁠📢 ANNOUNCEMENTS
+
+* Create global announcements
+* Show to all users
+* ⁠⚙️ FEATURE FLAGS
+
+Toggle:
+
+* Mini Dora Mode
+* Tortoise AI
+* Experimental features
+* Announcements system
+* ⁠🔐 STEP 7: ADMIN SECURITY (CRITICAL)
+
+* Never trust frontend checks alone
+* Protect Firestore rules
+* Protect API routes
+* Verify admin email server-side
+* ⁠💾 STEP 8: OFFLINE SUPPORT
+
+* Use localStorage or IndexedDB cache
+* Sync when internet returns
+* ⁠🌐 STEP 9: DEPLOYMENT REQUIREMENTS
+
+Must work after:
+git clone
+npm install
+npm run dev
+npm run build
+Must deploy on:
+
+* Vercel (mandatory)
+* ⁠VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+VITE_FIREBASE_PROJECT_ID
+VITE_FIREBASE_STORAGE_BUCKET
+VITE_FIREBASE_MESSAGING_SENDER_ID
+VITE_FIREBASE_APP_ID
+VITE_FIREBASE_MEASUREMENT_ID

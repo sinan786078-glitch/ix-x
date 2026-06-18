@@ -1,0 +1,336 @@
+Implement ALL of the following changes together.
+
+IMPORTANT
+
+Analyze the existing codebase first.
+
+Do NOT remove:
+- Admin Dashboard
+- Analytics
+- Users page
+- Announcements
+- Mini Dora Chat
+- Firebase Sync
+- Existing functionality
+
+Only make the changes listed below.
+
+==================================================
+1. MULTI-ADMIN SUPPORT FIX
+==================================================
+
+The following emails must have FULL administrator access everywhere:
+
+- sinanalekar9192@gmail.com
+- rabia091014@gmail.com
+- tisinan009@gmail.com
+
+Current issue:
+
+Firestore rules have been updated but the additional admin emails still cannot access admin features properly.
+
+Audit the ENTIRE codebase.
+
+Search for and update ALL hardcoded admin checks:
+
+- isAdmin
+- adminEmail
+- adminEmails
+- user.email comparisons
+- admin route guards
+- admin redirects
+- admin page access
+- admin dashboard access
+- announcement permissions
+- Dora Chat admin permissions
+- analytics permissions
+
+Replace all single-email logic with support for ALL THREE admin emails.
+
+After implementation all three accounts must have identical administrator permissions.
+
+==================================================
+2. ADMIN PANEL CLEANUP
+==================================================
+
+Remove ONLY the Feature Flags section.
+
+Current tabs:
+
+- Analytics
+- Users
+- Announce
+- Flags
+- Dora Chat
+
+Remove:
+
+- Flags tab
+- Feature Flags page
+- Feature Flags UI
+
+Remove these toggles:
+
+- miniDoraMode
+- tortoiseAI
+- experimentalFeatures
+- announcements
+
+IMPORTANT:
+
+Do NOT remove:
+- announcement system
+- Mini Dora system
+- Tortoise AI system
+- any existing features
+
+Only remove the admin controls/toggles.
+
+Final admin tabs should be:
+
+- Analytics
+- Users
+- Announce
+- Dora Chat
+
+==================================================
+3. PUSH NOTIFICATIONS
+==================================================
+
+Implement Firebase Cloud Messaging (FCM).
+
+ONLY announcements should use push notifications.
+
+DO NOT implement push notifications for Dora Chat.
+
+DO NOT implement push notifications for Mini Dora messages.
+
+==================================================
+ANNOUNCEMENT NOTIFICATIONS
+==================================================
+
+When ANY admin creates an announcement:
+
+Send a push notification to ALL users.
+
+Notification should:
+
+- Open the app
+- Open the announcements section
+- Show announcement title
+- Show announcement message
+
+Example:
+
+📢 IX:X Study Companion
+
+New Announcement Available
+
+Tap to view.
+
+Use proper Firebase Cloud Messaging architecture.
+
+Do not expose Firebase Admin credentials.
+
+Provide all Firebase setup steps after implementation.
+
+==================================================
+4. MINI DORA CHAT IMPROVEMENTS
+==================================================
+
+Keep the existing Dora Chat system.
+
+Do NOT rebuild it.
+
+Add two message modes:
+
+1. Permanent Messages
+2. Disappearing Messages
+
+Default:
+
+Permanent Messages
+
+Mini Dora user can choose the mode.
+
+Admin can see the active mode.
+
+==================================================
+DISAPPEARING MESSAGES
+==================================================
+
+When enabled:
+
+1. User/Admin sends message.
+2. Message is delivered.
+3. Recipient sees message.
+4. Sender has also seen message.
+5. Once BOTH participants have seen the message:
+
+- Automatically delete from Firestore.
+- Remove from admin chat.
+- Remove from user chat.
+
+Messages must disappear ONLY after both sides have viewed them.
+
+==================================================
+MESSAGE STATUS SYSTEM
+==================================================
+
+Implement WhatsApp-style message indicators.
+
+✓
+Sent
+
+✓✓
+Delivered
+
+✓✓ (Seen State)
+Seen By Recipient
+
+Track using Firestore.
+
+Suggested fields:
+
+- delivered
+- deliveredAt
+- seenByUser
+- seenByAdmin
+- seenAt
+
+Status must update in real time.
+
+Admin should see:
+
+- Sent status
+- Delivered status
+- Seen status
+- Disappearing status
+
+for every message.
+
+Reuse existing:
+
+dora_chats/{uid}
+messages/{messageId}
+
+Do not create duplicate chat systems.
+
+==================================================
+5. OUTPUT REQUIRED
+==================================================
+
+After implementation provide:
+
+1. Files Modified
+2. Files Created
+3. Exact Admin Access Changes
+4. Exact Admin Email Checks Changed
+5. Firestore Schema Changes
+6. Any Firestore Rule Changes Required
+7. FCM Setup Steps
+8. Firebase Console Steps
+9. Environment Variables Required
+10. Vercel Setup Steps
+11. Notification Architecture
+12. Message Status Architecture
+13. Disappearing Message Architecture
+14. Testing Instructions
+
+==================================================
+6. ADMIN PANEL PRIVACY CLEANUP
+
+Currently the admin dashboard shows the logged-in admin email at the top:
+
+Example:
+
+👑 sinanalekar9192@gmail.com
+
+Remove the email display completely.
+
+Do NOT show any admin email address anywhere in the admin panel UI.
+
+Replace it with a generic label such as:
+
+👑 Administrator
+
+or
+
+👑 Admin Panel
+
+or simply remove the email entirely.
+
+This change is for all admin accounts:
+
+* sinanalekar9192@gmail.com
+* rabia091014@gmail.com
+* tisinan009@gmail.com
+
+The email should still be used internally for authentication and permissions, but it should not be visible in the admin interface.
+==================================================
+7. PWA APP ICON FIX
+
+Current issue:
+
+When the website is installed to the Home Screen:
+
+* App icon appears as a blank orange square
+* Proper IX:X logo is not shown
+
+Audit the entire PWA setup.
+
+Check:
+
+* manifest.json
+* site.webmanifest
+* Vite PWA configuration
+* public assets
+* favicon configuration
+* apple-touch-icon configuration
+* Android icons
+* maskable icons
+
+Requirements:
+
+1. Use the official IX:X app logo for all app icons.
+2. Generate and configure:
+
+* 192x192 icon
+* 512x512 icon
+* Apple Touch Icon
+* Maskable Icon
+
+3. Ensure correct display on:
+
+* Android Home Screen
+* iPhone Home Screen
+* Chrome Install App
+* PWA installation
+
+4. Verify manifest references the correct icon files.
+5. Verify icons are included in the build output.
+6. Verify Vercel deployment serves icons correctly.
+
+After implementation provide:
+
+* Files modified
+* Files created
+* Final manifest configuration
+* Required icon sizes
+* Any manual steps required
+
+Do not use placeholder icons or blank colored squares.
+
+Do not stop until:
+
+✓ All three admin emails have full admin access
+
+✓ Feature Flags tab is removed
+
+✓ Announcement push notifications work
+
+✓ Dora Chat remains working
+
+✓ Message status indicators work
+
+✓ Disappearing messages work

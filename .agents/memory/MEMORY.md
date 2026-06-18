@@ -1,0 +1,11 @@
+- [SSC Prep App Structure](ssc-prep-structure.md) — key import paths and component conventions for the ix:x SSC prep PWA
+- [Brand & Naming](brand-naming.md) — logo mark = "IX", product name = "ix:x"; never swap them
+- [Mini Dora Architecture](mini-dora-arch.md) — session-based (sessionStorage), 5 sub-themes, lives in Special Features not Themes
+- [Tortoise AI](tortoise-ai.md) — API route at POST /api/gemini; uses @google/genai SDK; GEMINI_API_KEY secret required
+- [Firebase Auth & Cloud Sync](firebase-arch.md) — Google Sign-In only; Firestore users/{uid}; cloudSync.ts handles sync; admin = sinanalekar9192@gmail.com; rules in firestore.rules
+- [Full Paper Exam System](paper-exam.md) — PaperExam.tsx at /paper/:id/exam; timer, answer sheet, AI evaluation via /api/gemini, time tracking, localStorage + Firestore attempt history
+- [FCM Push Notifications](fcm-notifications.md) — firebase-admin in api-server; /api/notify route; needs VITE_FCM_VAPID_KEY + FIREBASE_SERVICE_ACCOUNT_KEY (base64 JSON) env vars set by user
+- [Mastery & Recommendation Engines](mastery-recommendation.md) — pure client-side engines in src/lib/; no new Firestore collections needed; computed from localStorage on every render
+- [Admin Analytics Pattern](admin-analytics.md) — adminData/{analytics,usersSummary,appStats} in Firestore; written by admin on panel load; Firestore rules updated to allow admin to read all /users docs
+- [Mini Dora Chat System](mini-dora-chat.md) — dora_chats/{uid}/messages; long-press 💌 >600ms opens chat; admin replies from AdminPanel Chat tab
+- [Mini Dora Exit Button](dora-exit-button.md) — floating at bottom:234, confirm dialog, dispatches dora-deactivated; stacked above Love Letter (168) and Tortoise AI (96)

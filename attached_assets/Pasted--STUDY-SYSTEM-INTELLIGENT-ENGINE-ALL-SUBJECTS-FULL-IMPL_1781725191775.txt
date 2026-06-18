@@ -1,0 +1,217 @@
+⸻
+
+🚀 STUDY SYSTEM INTELLIGENT ENGINE (ALL SUBJECTS) — FULL IMPLEMENTATION PROMPT
+
+We are building a React (Vite) + Firebase study app for Maharashtra SSC with Google Auth, Firestore, Admin Panel, Mini Dora Mode, Practice Tests, and Study System.
+
+You must upgrade the existing “Study Subjects” system into a fully intelligent adaptive learning engine.
+
+Do NOT simplify or remove existing features — only enhance and restructure.
+
+⸻
+
+🧠 CORE GOAL
+
+Convert static subject lists into:
+
+Adaptive AI Study System with mastery tracking, revision engine, and PYQ-driven intelligence.
+
+⸻
+
+📚 GLOBAL FIREBASE STRUCTURE (MANDATORY)
+
+users/{uid}/progress
+{
+  subjects: {
+    english: {},
+    math: {},
+    science: {},
+    history: {},
+    geography: {}
+  },
+  lastUpdated: timestamp
+}
+
+⸻
+
+📊 SUBJECT MODEL (ALL SUBJECTS MUST FOLLOW THIS)
+
+Each subject MUST follow this structure:
+
+subject: {
+  name: "English",
+  overview: {
+    totalTopics: 0,
+    completedTopics: 0,
+    mastery: 0
+  },
+  topicGroups: {
+    group1: [],
+    group2: [],
+    group3: []
+  }
+}
+
+⸻
+
+🧩 TOPIC INTELLIGENCE MODEL (MANDATORY FOR EVERY TOPIC)
+
+Every topic must contain:
+
+topic: {
+  name: "Prose Comprehension",
+  difficulty: "easy | medium | hard",
+  marks: 10,
+  pyqFrequency: 0,
+  mastery: 0-100,
+  attempts: 0,
+  accuracy: 0,
+  lastPracticed: timestamp,
+  status: "weak | medium | strong",
+  skills: [],
+  revisionScore: 0
+}
+
+⸻
+
+🧠 MASTERY SYSTEM (CORE LOGIC)
+
+Replace basic progress like “0/10 done” with:
+
+0–40%   = Beginner (Weak)
+40–75%  = Intermediate
+75–100% = Strong
+
+Subject mastery = average of all topic mastery.
+
+⸻
+
+🔁 ADAPTIVE LEARNING ENGINE
+
+IF USER FAILS:
+
+* reduce mastery
+* mark topic as weak
+* suggest revision + easier questions
+* increase revision frequency
+
+IF USER PERFORMS WELL:
+
+* increase mastery
+* unlock harder questions
+* reduce revision frequency
+
+⸻
+
+📈 REVISION ENGINE (MANDATORY)
+
+Each topic must auto-generate:
+
+* weak questions
+* PYQs
+* flashcards
+* summaries
+* revision schedule
+
+⸻
+
+⏱️ SPACED REPETITION SYSTEM
+
+1 day → 3 days → 7 days → 14 days → 30 days
+
+⸻
+
+🧪 PRACTICE TEST INTEGRATION
+
+Every test must:
+
+* update topic mastery
+* update subject mastery
+* store partial progress
+* allow resume test
+* mark completion properly
+
+⸻
+
+📊 ADMIN ANALYTICS
+
+Admin must read from structured analytics:
+
+* most weak subjects
+* most failed topics
+* top users
+* average mastery
+* study activity stats
+
+⸻
+
+🔥 CRITICAL DATA SOURCE RULE (VERY IMPORTANT)
+
+If additional data is needed to improve subject/topic intelligence:
+
+👉 You ARE ALLOWED to use data from the existing PAPERS SECTION
+
+BUT STRICT RULE:
+
+* ONLY extract structured learning data (topics, questions, patterns)
+* DO NOT import entire papers into study section UI
+* DO NOT duplicate paper content into study system
+* Papers section is ONLY a knowledge source for building topic intelligence
+
+If this rule is violated, it is a failure.
+
+⸻
+
+🧠 MINI DORA COMPATIBILITY
+
+* Must use SAME Firestore data
+* Must NOT create separate user profiles
+* Only UI/theme layer changes
+* Must sync with same progress system
+
+⸻
+
+📱 UI REQUIREMENTS
+
+Replace basic subject UI with:
+
+Each subject must show:
+
+* Mastery %
+* Weak topics
+* Progress bar
+* Revision button
+* AI recommended topic next
+* PYQ strength indicator
+
+⸻
+
+⚠️ IMPORTANT RULES
+
+* Firestore is SINGLE SOURCE OF TRUTH
+* No local-only progress storage
+* No duplicate systems
+* No breaking existing auth or admin system
+* No redesigning Firebase config
+
+⸻
+
+🎯 FINAL GOAL
+
+After implementation:
+
+✔ Fully adaptive learning system
+✔ AI-style study progression
+✔ PYQ-based intelligence engine
+✔ Smart revision scheduler
+✔ Cross-device synced progress
+✔ Admin analytics works properly
+✔ No static subject lists anymore
+
+⸻
+
+🚀 OUTPUT EXPECTATION
+
+Refactor existing study system into a scalable intelligent architecture without breaking login, admin, or Mini Dora mode.
+
+⸻

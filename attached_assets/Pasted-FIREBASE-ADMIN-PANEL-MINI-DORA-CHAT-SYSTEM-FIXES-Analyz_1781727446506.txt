@@ -1,0 +1,471 @@
+FIREBASE + ADMIN PANEL + MINI DORA + CHAT SYSTEM FIXES
+
+Analyze the ENTIRE project first before changing code.
+
+Current status:
+
+* Google login works.
+* User documents are being created in Firestore.
+* Announcements now work.
+* Admin panel UI exists.
+* Some Firebase sync exists.
+* Mini Dora mode exists.
+* Love Letter icon exists.
+* Tortoise AI exists.
+
+However, multiple issues remain.
+
+========================================
+
+1. ADMIN PANEL DATA STILL NOT WORKING
+    ========================================
+
+Admin dashboard still shows incorrect values or missing values.
+
+Fix ALL admin analytics.
+
+Admin email:
+sinanalekar9192@gmail.com
+
+Admin should be able to see:
+
+* Total Users
+* Daily Active Users
+* Weekly Active Users
+* Monthly Active Users
+* Total Study Sessions
+* Total Mock Tests
+* Total Achievements Earned
+* Total Streaks
+* Total Revision Saves
+* Total Important Questions Saved
+* Tortoise AI Usage Count
+* Recent Signups
+
+Do NOT use fake values.
+
+Read actual Firestore data.
+
+If collections are missing:
+
+* create migration logic
+* create aggregation logic
+* create fallback logic
+
+Admin panel must show real numbers.
+
+========================================
+2. FIRESTORE RULES ANALYSIS
+
+Analyze every Firestore query.
+
+Identify:
+
+* which queries fail
+* which collections are blocked
+* which rules are missing
+
+Then provide:
+
+1. FULL final firestore.rules file
+2. Exact Firebase Console rules to paste
+3. Any required indexes
+4. Any required collections
+
+Provide a FINAL FIREBASE SETUP REPORT after implementation.
+
+========================================
+3. MINI DORA PROFILE SYNC BUG
+
+Current bug:
+
+When user enters Mini Dora mode:
+
+* welcome screen appears
+* user is redirected
+* app asks for username again
+
+This is wrong.
+
+Mini Dora must use SAME ACCOUNT.
+
+Requirements:
+
+Use existing Firebase user profile.
+
+Reuse:
+
+* name
+* email
+* avatar
+* progress
+* settings
+* achievements
+* streaks
+* readiness
+* revision lists
+* important questions
+
+DO NOT create a second profile.
+
+DO NOT ask for username again.
+
+Flow should be:
+
+Login
+→ Main App
+→ Enter Mini Dora
+→ Welcome Screen
+→ Directly open Mini Dora Home
+
+No username prompt.
+
+========================================
+4. MINI DORA CLOUD SYNC
+
+Audit Mini Dora storage.
+
+Verify:
+
+* progress sync
+* achievements sync
+* streak sync
+* settings sync
+* theme sync
+* readiness sync
+* revision sync
+* important questions sync
+
+Mini Dora and Normal Mode must share SAME Firebase user document.
+
+No duplicate data.
+
+No separate profile storage.
+
+Provide exact architecture summary.
+
+========================================
+5. MINI DORA EXIT BUTTON
+
+When Mini Dora mode is active:
+
+Show Exit Mini Dora button globally.
+
+Requirements:
+
+Visible on every Mini Dora tab.
+
+Position:
+
+Exit Button
+Love Letter
+Tortoise AI
+
+All three should be floating together.
+
+Exit should:
+
+* confirm before exit
+* clear Dora session state
+* restore normal app theme
+* return to normal mode instantly
+
+========================================
+6. MINI DORA ADMIN CHAT SYSTEM
+
+Implement complete Firebase real-time chat.
+
+ONLY Mini Dora users can access.
+
+Trigger:
+
+SHORT TAP Love Letter:
+
+* keep current behavior
+
+LONG PRESS Love Letter:
+
+* open chat
+
+Do not break current Love Letter behavior.
+
+Firestore structure:
+
+dora_chats/{uid}
+messages/{messageId}
+
+Requirements:
+
+* auto-create chat
+* real-time sync
+* Firestore onSnapshot
+* admin can reply
+* user can reply
+* typing remains responsive
+* mobile friendly
+
+Admin route:
+
+/admin/chat
+
+Admin must see:
+
+* all Mini Dora chats
+* latest message
+* last activity
+* unread count
+
+========================================
+7. PRACTICE TEST IMPROVEMENTS
+
+Current bug:
+
+Leaving test resets test.
+
+Fix:
+
+If user exits test:
+
+* save progress
+* save current question
+* save answers
+* allow resume later
+
+When completed:
+
+* mark chapter completed
+* update progress
+* update readiness
+* update analytics
+
+Persist in Firebase.
+
+========================================
+8. ADMIN ANNOUNCEMENTS
+
+Announcement system exists.
+
+Improve:
+
+* announcement icon on home page
+* unread indicator
+* announcement history
+* timestamp
+* dismiss functionality
+
+========================================
+9. FULL FIREBASE AUDIT
+
+Analyze all Firestore writes.
+
+Find anything that still uses:
+
+* local state only
+* temporary memory only
+* non-synced storage
+
+Convert to Firebase sync.
+
+========================================
+10. FINAL REPORT REQUIRED
+
+After implementation provide:
+
+1. Files Modified
+2. Files Created
+3. Firestore Collections Used
+4. Firestore Rules Required
+5. Indexes Required
+6. Admin Architecture
+7. Mini Dora Architecture
+8. Chat Architecture
+9. Cloud Sync Architecture
+10. Any manual Firebase steps
+11. Any manual Vercel steps
+12. Any manual GitHub steps
+
+DO NOT stop at partial implementation.
+
+Complete all fixes and provide exact manual steps needed after code changes.
+========================================
+11. MANDATORY OUTPUT REQUIREMENTS
+
+Do NOT finish the task without providing ALL of the following.
+
+After implementation, generate a COMPLETE IMPLEMENTATION REPORT.
+
+The report must include:
+
+A. FILES
+
+* Files Created
+* Files Modified
+* Files Deleted
+* Purpose of each file
+
+⸻
+
+B. FIREBASE RULES
+
+Provide the EXACT final Firestore rules file.
+
+Output the FULL rules file.
+
+Do NOT provide partial snippets.
+
+Provide the final production-ready version that matches the implemented code.
+
+⸻
+
+C. FIREBASE COLLECTIONS
+
+List every collection used.
+
+Example:
+
+users
+announcements
+admin
+dora_chats
+messages
+analytics
+settings
+
+etc.
+
+Explain purpose of each collection.
+
+⸻
+
+D. FIREBASE INDEXES
+
+List every required Firestore index.
+
+For each index provide:
+
+* Collection
+* Fields
+* Sort order
+
+If none are required, explicitly say:
+
+“No Firestore indexes required.”
+
+⸻
+
+E. FIREBASE MANUAL STEPS
+
+Provide every manual Firebase step required.
+
+Examples:
+
+* Rules to paste
+* Indexes to create
+* Authentication settings
+* Authorized domains
+* Storage settings
+* Any console changes
+
+Provide exact click-by-click instructions.
+
+⸻
+
+F. ENVIRONMENT VARIABLES
+
+Output all required environment variables.
+
+Example:
+
+VITE_FIREBASE_API_KEY
+VITE_FIREBASE_AUTH_DOMAIN
+etc.
+
+Mention if any new variables are required.
+
+⸻
+
+G. ADMIN PANEL VERIFICATION
+
+Show how admin analytics are calculated.
+
+For every metric explain:
+
+* Data source
+* Collection
+* Query used
+
+Examples:
+
+Total Users
+Daily Active Users
+Monthly Active Users
+Achievements
+AI Usage
+
+No placeholder values allowed.
+
+⸻
+
+H. MINI DORA VERIFICATION
+
+Explain exactly:
+
+* Where Mini Dora data is stored
+* How sync works
+* Which document stores progress
+* Which document stores settings
+* Which document stores themes
+* Which document stores achievements
+
+Confirm that Mini Dora and Normal Mode use the SAME Firebase user profile.
+
+⸻
+
+I. CHAT SYSTEM VERIFICATION
+
+Explain:
+
+* Chat collections used
+* Message collections used
+* Security model
+* How user access is restricted
+* How admin access works
+* How long-press Love Letter integration works
+
+⸻
+
+J. ACCEPTANCE CHECKLIST
+
+Provide final checklist:
+
+✓ Admin analytics working
+
+✓ Firebase sync working
+
+✓ Mini Dora profile reuse working
+
+✓ Username not requested again
+
+✓ Mini Dora welcome redirects directly into app
+
+✓ Progress sync working
+
+✓ Settings sync working
+
+✓ Theme sync working
+
+✓ Announcement system working
+
+✓ Chat system working
+
+✓ Admin chat working
+
+✓ Firestore rules provided
+
+✓ Manual Firebase steps provided
+
+✓ Vercel compatible
+
+✓ GitHub compatible
+
+Do not mark any item complete unless it has actually been implemented and verified in code.
