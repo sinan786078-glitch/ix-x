@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from "react";
 import { useRoute, Link, useLocation } from "wouter";
-import { ChevronLeft, Clock, Send, RotateCcw, CheckCircle2, AlertCircle, Loader2, BookOpen, FileText, Timer, Trophy, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  ChevronLeft, Clock, Send, RotateCcw, CheckCircle2, AlertCircle, Loader2,
+  BookOpen, FileText, Timer, Trophy, ChevronDown, ChevronUp, Flag,
+  Camera, PenLine, Grid3X3, X, CheckCheck
+} from "lucide-react";
 import { ALL_BOARD_PAPERS } from "../data/allPapers";
 import { PREDICTED_PAPERS_2026, type Paper } from "../data/predictedPapers";
 import { storage } from "../lib/storage";
@@ -13,25 +17,47 @@ const ALL_PAPERS: Paper[] = [
   ...PREDICTED_PAPERS_2026,
 ];
 
-const EXAM_STATE_KEY  = (id: string) => `ssc_exam_state_${id}`;
-const EXAM_ATTEMPTS_KEY = (id: string) => `ssc_exam_attempts_${id}`;
+const EXAM_STATE_KEY = (id: string) => `ssc_exam_state_v2_${id}`;
+const EXAM_ATTEMPTS_KEY = (id: string) => `ssc_exam_attempts_v2_${id}`;
+
+const OCR_SUBJECTS = ["algebra", "geometry", "mathematics", "maths", "math", "science", "physics", "chemistry"];
+
+function isOCRSubject(subject: string): boolean {
+  return OCR_SUBJECTS.some(s => subject.toLowerCase().includes(s));
+}
+
+interface ParsedQuestion {
+  key: string;
+  label: string;
+  text: string;
+  marks: number;
+  parent?: string;
+  isSubQ: boolean;
+  suggestOCR: boolean;
+}
 
 interface ExamState {
-  paperId:        string;
-  answers:        Record<number, string>;
-  timePerQ:       Record<number, number>;
+  paperId: string;
+  answers: Record<string, string>;
+  modes: Record<string, "text" | "ocr">;
+  marked: string[];
+  timePerQ: Record<string, number>;
   elapsedSeconds: number;
-  startedAt:      string;
+  startedAt: string;
+  currentKey: string;
 }
 
 interface ExamAttempt {
-  paperId:        string;
-  answers:        Record<number, string>;
-  timePerQ:       Record<number, number>;
+  paperId: string;
+  answers: Record<string, string>;
+  timePerQ: Record<string, number>;
   elapsedSeconds: number;
-  startedAt:      string;
-  submittedAt:    string;
-  aiReport:       string;
+  startedAt: string;
+  submittedAt: string;
+  aiReport: string;
+  pendingEvaluation?: boolean;
+  questionCount: number;
+  answeredCount: number;
 }
 
 function fmtTime(seconds: number) {
@@ -48,73 +74,177 @@ function parseDurationSeconds(duration: string): number {
   return 2 * 3600;
 }
 
-function detectQuestionCount(fullText: string): number {
-  const patterns = [
-    /^\s*Q\.?\s*\d+[.)]/gim,
-    /^\s*\d+\.\s/gim,
-    /^\s*\(\s*[a-d]\s*\)/gim,
-  ];
-  let max = 0;
-  for (const p of patterns) {
-    const m = fullText.match(p);
-    if (m && m.length > max) max = m.length;
-  }
-  return Math.max(Math.min(max || 30, 40), 10);
-}
-
 function speedLabel(actual: number, expected: number): { label: string; color: string; icon: string } {
   const ratio = actual / expected;
-  if (ratio < 0.5)  return { label: "🚀 Very Fast",      color: "#10B981", icon: "🚀" };
-  if (ratio < 0.9)  return { label: "✓ Efficient",       color: "#6366F1", icon: "✓" };
-  if (ratio < 1.4)  return { label: "⚠ Slightly Slow",   color: "#F59E0B", icon: "⚠" };
-  return                    { label: "❌ Too Slow",        color: "#EF4444", icon: "❌" };
+  if (ratio < 0.5) return { label: "🚀 Very Fast", color: "#10B981", icon: "🚀" };
+  if (ratio < 0.9) return { label: "✓ Efficient", color: "#6366F1", icon: "✓" };
+  if (ratio < 1.4) return { label: "⚠ Slightly Slow", color: "#F59E0B", icon: "⚠" };
+  return { label: "❌ Very Slow", color: "#EF4444", icon: "❌" };
+}
+
+function parsePaperQuestions(fullText: string, subject: string): ParsedQuestion[] {
+  const lines = fullText.split("\n");
+  const questions: ParsedQuestion[] = [];
+  const ocrSuggest = isOCRSubject(subject);
+
+  let currentParent: string | null = null;
+  let currentParentLabel = "";
+  let currentParentText = "";
+  let qNum = 0;
+
+  const mainQRegex = /^[\s]*(?:Q\.?\s*|Question\s+|Ques\s*\.?\s*)?(\d+)[.)]\s*(.*)/i;
+  const subQRegex = /^[\s]*\(([a-e]|i{1,3}v?|vi{1,3}|iv|ix|x{1,3})\)[.):]?\s*(.*)/i;
+  const marksRegex = /\[(\d+)\s*(?:marks?)?\]|\((\d+)\s*(?:marks?)?\)\s*$/i;
+
+  function extractMarks(text: string): number {
+    const m = marksRegex.exec(text);
+    if (m) return parseInt(m[1] ?? m[2] ?? "2");
+    return 2;
+  }
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i].trim();
+    if (!line) continue;
+
+    const mainMatch = mainQRegex.exec(line);
+    if (mainMatch) {
+      const num = parseInt(mainMatch[1]);
+      if (num < 1 || num > 60) continue;
+      if (qNum > 0 && num !== qNum + 1 && num !== qNum) continue;
+      qNum = num;
+      currentParent = String(num);
+      currentParentLabel = `Q${num}`;
+      currentParentText = mainMatch[2] ?? "";
+      questions.push({
+        key: currentParent,
+        label: currentParentLabel,
+        text: currentParentText.slice(0, 120),
+        marks: extractMarks(currentParentText),
+        isSubQ: false,
+        suggestOCR: ocrSuggest,
+      });
+      continue;
+    }
+
+    const subMatch = subQRegex.exec(line);
+    if (subMatch && currentParent) {
+      const letter = subMatch[1].toLowerCase();
+      const key = `${currentParent}${letter}`;
+      const text = subMatch[2] ?? "";
+      questions.push({
+        key,
+        label: `${currentParentLabel}(${letter})`,
+        text: text.slice(0, 120),
+        marks: extractMarks(text),
+        parent: currentParent,
+        isSubQ: true,
+        suggestOCR: ocrSuggest,
+      });
+    }
+  }
+
+  if (questions.length < 5) {
+    const fallbackCount = Math.max(
+      Math.min(
+        Math.max(
+          (fullText.match(/^\s*Q\.?\s*\d+[.)]/gim) ?? []).length,
+          (fullText.match(/^\s*\d+\.\s/gim) ?? []).length
+        ) || 30,
+        40
+      ),
+      10
+    );
+    return Array.from({ length: fallbackCount }, (_, i) => ({
+      key: String(i + 1),
+      label: `Q${i + 1}`,
+      text: "",
+      marks: Math.round((subject.includes("100") ? 100 : 80) / fallbackCount),
+      isSubQ: false,
+      suggestOCR: ocrSuggest,
+    }));
+  }
+
+  const seen = new Set<string>();
+  return questions.filter(q => {
+    if (seen.has(q.key)) return false;
+    seen.add(q.key);
+    return true;
+  });
+}
+
+async function runOCR(imageFile: File): Promise<string> {
+  try {
+    const Tesseract = await import("tesseract.js");
+    const result = await Tesseract.recognize(imageFile, "eng", {
+      logger: () => {},
+    });
+    return result.data.text.trim();
+  } catch {
+    throw new Error("OCR failed. Please try typing your answer instead.");
+  }
 }
 
 export default function PaperExam() {
   const [, params] = useRoute("/paper/:id/exam");
   const [, setLoc] = useLocation();
   const paperId = params?.id ?? "";
-  const paper   = ALL_PAPERS.find(p => p.id === paperId);
+  const paper = ALL_PAPERS.find(p => p.id === paperId);
 
-  const [tab,       setTab]       = useState<"paper" | "answers">("paper");
-  const [answers,   setAnswers]   = useState<Record<number, string>>({});
-  const [timePerQ,  setTimePerQ]  = useState<Record<number, number>>({});
-  const [elapsed,   setElapsed]   = useState(0);
-  const [running,   setRunning]   = useState(false);
+  const [questions, setQuestions] = useState<ParsedQuestion[]>([]);
+  const [tab, setTab] = useState<"paper" | "answers">("paper");
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [modes, setModes] = useState<Record<string, "text" | "ocr">>({});
+  const [marked, setMarked] = useState<Set<string>>(new Set());
+  const [timePerQ, setTimePerQ] = useState<Record<string, number>>({});
+  const [elapsed, setElapsed] = useState(0);
+  const [running, setRunning] = useState(false);
   const [submitted, setSubmitted] = useState(false);
-  const [aiReport,  setAiReport]  = useState<string | null>(null);
+  const [aiReport, setAiReport] = useState<string | null>(null);
+  const [pendingEval, setPendingEval] = useState(false);
   const [aiLoading, setAiLoading] = useState(false);
-  const [aiError,   setAiError]   = useState<string | null>(null);
-  const [attempts,  setAttempts]  = useState<ExamAttempt[]>([]);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [attempts, setAttempts] = useState<ExamAttempt[]>([]);
   const [showHistory, setShowHistory] = useState(false);
-  const [activeQ,   setActiveQ]   = useState<number | null>(null);
+  const [activeKey, setActiveKey] = useState<string | null>(null);
   const [startedAt, setStartedAt] = useState<string>("");
   const [confirmed, setConfirmed] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [showPalette, setShowPalette] = useState(false);
+  const [ocrLoading, setOcrLoading] = useState<Record<string, boolean>>({});
 
-  const activeQRef   = useRef<number | null>(null);
-  const qStartRef    = useRef<number>(Date.now());
-  const timerRef     = useRef<ReturnType<typeof setInterval> | null>(null);
-  const autoSaveRef  = useRef<ReturnType<typeof setInterval> | null>(null);
+  const activeKeyRef = useRef<string | null>(null);
+  const qStartRef = useRef<number>(Date.now());
+  const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const autoSaveRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const user = getCurrentUser();
 
-  const qCount        = paper ? detectQuestionCount(paper.fullText) : 30;
-  const durationSecs  = paper ? parseDurationSeconds(paper.duration) : 7200;
-  const remaining     = Math.max(0, durationSecs - elapsed);
-  const pct           = Math.max(0, (remaining / durationSecs) * 100);
+  const durationSecs = paper ? parseDurationSeconds(paper.duration) : 7200;
+  const remaining = Math.max(0, durationSecs - elapsed);
+  const pct = Math.max(0, (remaining / durationSecs) * 100);
+  const isOverTime = elapsed > durationSecs;
   const answeredCount = Object.values(answers).filter(a => a.trim()).length;
-  const isOverTime    = elapsed > durationSecs;
+  const totalQ = questions.length;
 
   useEffect(() => {
-    if (!paperId) return;
+    if (!paper) return;
+    const parsed = parsePaperQuestions(paper.fullText, paper.subject);
+    setQuestions(parsed);
+  }, [paper]);
+
+  useEffect(() => {
+    if (!paperId || questions.length === 0) return;
     const saved = localStorage.getItem(EXAM_STATE_KEY(paperId));
     if (saved) {
       try {
         const s: ExamState = JSON.parse(saved);
-        setAnswers(s.answers   ?? {});
+        setAnswers(s.answers ?? {});
+        setModes(s.modes ?? {});
+        setMarked(new Set(s.marked ?? []));
         setTimePerQ(s.timePerQ ?? {});
         setElapsed(s.elapsedSeconds ?? 0);
         setStartedAt(s.startedAt ?? new Date().toISOString());
+        setActiveKey(s.currentKey ?? null);
         setConfirmed(true);
       } catch {}
     }
@@ -122,7 +252,7 @@ export default function PaperExam() {
     if (hist) {
       try { setAttempts(JSON.parse(hist)); } catch {}
     }
-  }, [paperId]);
+  }, [paperId, questions.length]);
 
   useEffect(() => {
     if (running) {
@@ -135,9 +265,13 @@ export default function PaperExam() {
 
   const saveState = useCallback(() => {
     if (!paperId || submitted) return;
-    const state: ExamState = { paperId, answers, timePerQ, elapsedSeconds: elapsed, startedAt };
+    const state: ExamState = {
+      paperId, answers, modes, marked: Array.from(marked),
+      timePerQ, elapsedSeconds: elapsed, startedAt,
+      currentKey: activeKey ?? "",
+    };
     localStorage.setItem(EXAM_STATE_KEY(paperId), JSON.stringify(state));
-  }, [paperId, answers, timePerQ, elapsed, startedAt, submitted]);
+  }, [paperId, answers, modes, marked, timePerQ, elapsed, startedAt, activeKey, submitted]);
 
   useEffect(() => {
     if (!running) return;
@@ -155,36 +289,73 @@ export default function PaperExam() {
     setTab("answers");
   }
 
-  function handleQFocus(q: number) {
-    if (activeQRef.current !== null && activeQRef.current !== q) {
+  function handleQFocus(key: string) {
+    if (activeKeyRef.current && activeKeyRef.current !== key) {
       const spent = Math.floor((Date.now() - qStartRef.current) / 1000);
-      setTimePerQ(prev => ({ ...prev, [activeQRef.current!]: (prev[activeQRef.current!] ?? 0) + spent }));
+      setTimePerQ(prev => ({ ...prev, [activeKeyRef.current!]: (prev[activeKeyRef.current!] ?? 0) + spent }));
     }
-    activeQRef.current = q;
-    qStartRef.current  = Date.now();
-    setActiveQ(q);
+    activeKeyRef.current = key;
+    qStartRef.current = Date.now();
+    setActiveKey(key);
   }
 
   function handleQBlur() {
-    if (activeQRef.current !== null) {
+    if (activeKeyRef.current) {
       const spent = Math.floor((Date.now() - qStartRef.current) / 1000);
-      setTimePerQ(prev => ({ ...prev, [activeQRef.current!]: (prev[activeQRef.current!] ?? 0) + spent }));
-      activeQRef.current = null;
+      setTimePerQ(prev => ({ ...prev, [activeKeyRef.current!]: (prev[activeKeyRef.current!] ?? 0) + spent }));
+      activeKeyRef.current = null;
     }
-    setActiveQ(null);
+    setActiveKey(null);
   }
 
-  async function handleSubmit() {
+  function toggleMark(key: string) {
+    setMarked(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  }
+
+  function setMode(key: string, mode: "text" | "ocr") {
+    setModes(prev => ({ ...prev, [key]: mode }));
+  }
+
+  async function handleImageUpload(key: string, file: File) {
+    setOcrLoading(prev => ({ ...prev, [key]: true }));
+    try {
+      const text = await runOCR(file);
+      setAnswers(prev => ({ ...prev, [key]: text }));
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "OCR failed");
+    } finally {
+      setOcrLoading(prev => ({ ...prev, [key]: false }));
+    }
+  }
+
+  function getQStatus(key: string): "answered" | "marked" | "unanswered" {
+    if (answers[key]?.trim()) return "answered";
+    if (marked.has(key)) return "marked";
+    return "unanswered";
+  }
+
+  function scrollToQuestion(key: string) {
+    setShowPalette(false);
+    const el = document.getElementById(`q-${key}`);
+    if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  async function doSubmit() {
     if (!paper) return;
+    setShowConfirm(false);
     setRunning(false);
     saveState();
 
-    const finalAnswers = { ...answers };
-    if (activeQRef.current !== null) {
+    if (activeKeyRef.current) {
       const spent = Math.floor((Date.now() - qStartRef.current) / 1000);
-      const qNum  = activeQRef.current;
-      const updatedTimePerQ = { ...timePerQ, [qNum]: (timePerQ[qNum] ?? 0) + spent };
-      setTimePerQ(updatedTimePerQ);
+      const k = activeKeyRef.current;
+      setTimePerQ(prev => ({ ...prev, [k]: (prev[k] ?? 0) + spent }));
+      activeKeyRef.current = null;
     }
 
     setSubmitted(true);
@@ -192,16 +363,18 @@ export default function PaperExam() {
     setAiError(null);
 
     const paperText = paper.fullText.slice(0, 4000);
-    const answersText = Array.from({ length: qCount }, (_, i) => i + 1)
-      .filter(q => finalAnswers[q]?.trim())
-      .map(q => `Q${q}: ${finalAnswers[q]}`)
-      .join("\n");
+    const expectedPerQ = Math.round(durationSecs / Math.max(totalQ, 1));
 
-    const expectedPerQ = Math.round(durationSecs / qCount);
+    const answersText = questions
+      .filter(q => answers[q.key]?.trim())
+      .map(q => `${q.label}: ${answers[q.key]}`)
+      .join("\n\n");
+
     const timingText = Object.entries(timePerQ)
-      .map(([q, t]) => {
+      .map(([k, t]) => {
+        const qLabel = questions.find(q => q.key === k)?.label ?? `Q${k}`;
         const sp = speedLabel(t, expectedPerQ);
-        return `Q${q}: ${fmtTime(t)} (${sp.label})`;
+        return `${qLabel}: ${fmtTime(t)} (${sp.label})`;
       })
       .join("\n");
 
@@ -212,9 +385,9 @@ Year: ${paper.year}
 Total Marks: ${paper.totalMarks}
 Duration: ${paper.duration}
 Time Taken by Student: ${fmtTime(elapsed)}
-Questions Answered: ${answeredCount} / ${qCount}
+Questions Answered: ${answeredCount} / ${totalQ}
 
-QUESTION PAPER:
+QUESTION PAPER (excerpt):
 ${paperText}
 
 STUDENT'S ANSWERS:
@@ -227,6 +400,7 @@ As a strict Maharashtra SSC Board examiner, evaluate EACH answered question:
 • Marks awarded out of expected marks
 • What was correct
 • What was missing or wrong
+• Ideal answer pointer
 
 Then provide:
 ═══════════════════════
@@ -242,10 +416,15 @@ AREAS FOR IMPROVEMENT:
 • [what needs work]
 
 TIME MANAGEMENT ANALYSIS:
-[Compare actual time per question vs expected ${fmtTime(expectedPerQ)}/question. Flag slow areas.]
+[Compare actual time per question vs expected ${fmtTime(expectedPerQ)}/question. Flag 🚀 Fast / ⚠ Slow / ❌ Very Slow sections.]
 
-PERSONALIZED STUDY RECOMMENDATIONS:
-• [specific chapters or topics to revise]
+WEAK CHAPTERS TO REVISE:
+• [specific chapters from the Maharashtra SSC syllabus]
+
+STUDY PLAN:
+• [3–5 specific, actionable steps based on performance]
+
+READINESS SCORE: X / 10
 ═══════════════════════`;
 
     try {
@@ -255,20 +434,25 @@ PERSONALIZED STUDY RECOMMENDATIONS:
         body: JSON.stringify({
           messages: [{ role: "user", content: prompt }],
           subject: paper.subject,
-          context: `This is a full board exam evaluation for ${paper.subject} ${paper.year}.`,
+          context: `Full board exam evaluation for ${paper.subject} ${paper.year}.`,
           mode: "examiner",
         }),
       });
 
-      const data = await res.json();
-      const report = data.reply ?? data.error ?? "AI evaluation not available.";
+      const data = await res.json() as { reply?: string; message?: string; pendingEvaluation?: boolean };
+      const isPending = data.pendingEvaluation === true;
+      const report = data.reply ?? data.message ?? "AI evaluation not available.";
+
       setAiReport(report);
+      setPendingEval(isPending);
 
       const attempt: ExamAttempt = {
-        paperId, answers: finalAnswers, timePerQ, elapsedSeconds: elapsed,
-        startedAt, submittedAt: new Date().toISOString(), aiReport: report,
+        paperId, answers, timePerQ, elapsedSeconds: elapsed,
+        startedAt, submittedAt: new Date().toISOString(),
+        aiReport: report, pendingEvaluation: isPending,
+        questionCount: totalQ, answeredCount,
       };
-      const newAttempts = [attempt, ...attempts].slice(0, 5);
+      const newAttempts = [attempt, ...attempts].slice(0, 10);
       setAttempts(newAttempts);
       localStorage.setItem(EXAM_ATTEMPTS_KEY(paperId), JSON.stringify(newAttempts));
       localStorage.removeItem(EXAM_STATE_KEY(paperId));
@@ -278,12 +462,15 @@ PERSONALIZED STUDY RECOMMENDATIONS:
           await addDoc(collection(doc(db, "paperAttempts", user.uid), "attempts"), {
             paperId, subject: paper.subject, year: paper.year,
             totalMarks: paper.totalMarks, elapsedSeconds: elapsed,
-            answeredCount, startedAt, submittedAt: serverTimestamp(), aiReport: report,
+            answeredCount, questionCount: totalQ,
+            startedAt, submittedAt: serverTimestamp(),
+            aiReport: report, pendingEvaluation: isPending,
+            timePerQ,
           });
         } catch {}
       }
-    } catch (err) {
-      setAiError("Could not get AI evaluation. Check your connection.");
+    } catch {
+      setAiError("Could not connect to AI Examiner. Check your internet connection.");
     } finally {
       setAiLoading(false);
     }
@@ -291,10 +478,11 @@ PERSONALIZED STUDY RECOMMENDATIONS:
 
   function handleRestart() {
     localStorage.removeItem(EXAM_STATE_KEY(paperId));
-    setAnswers({}); setTimePerQ({}); setElapsed(0);
-    setSubmitted(false); setAiReport(null); setAiError(null);
-    setRunning(false); setConfirmed(false); setTab("paper");
-    activeQRef.current = null;
+    setAnswers({}); setModes({}); setMarked(new Set()); setTimePerQ({});
+    setElapsed(0); setSubmitted(false); setAiReport(null);
+    setPendingEval(false); setAiError(null); setRunning(false);
+    setConfirmed(false); setTab("paper");
+    activeKeyRef.current = null;
   }
 
   if (!paper) return (
@@ -305,16 +493,19 @@ PERSONALIZED STUDY RECOMMENDATIONS:
   );
 
   const timeColor = remaining < 300 ? "#EF4444" : pct < 25 ? "#F59E0B" : "var(--accent)";
+  const markedCount = marked.size;
 
   return (
     <div className="min-h-screen flex flex-col" style={{ background: "var(--bg)" }}>
       <style>{`
-        .exam-answer:focus { border-color: var(--accent) !important; }
+        .exam-answer:focus { border-color: var(--accent) !important; outline: none; }
         @keyframes ex-spin { to { transform: rotate(360deg); } }
+        @keyframes pulse-slow { 0%,100%{opacity:1} 50%{opacity:0.5} }
+        .exam-answer { transition: border-color 0.15s; }
       `}</style>
 
       {/* ── Header ── */}
-      <div className="sticky top-0 z-20 px-4 pt-10 pb-3" style={{ background: "var(--bg)", borderBottom: "1px solid var(--border)" }}>
+      <div className="sticky top-0 z-30 px-4 pt-10 pb-3" style={{ background: "var(--bg)", borderBottom: "1px solid var(--border)" }}>
         <div className="flex items-center justify-between mb-2">
           <Link href={`/paper/${paperId}`}>
             <div className="flex items-center gap-1.5" style={{ color: "var(--text-muted)" }}>
@@ -322,21 +513,24 @@ PERSONALIZED STUDY RECOMMENDATIONS:
             </div>
           </Link>
 
-          {confirmed && (
-            <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ background: isOverTime ? "#EF444422" : "var(--surface)", border: `1px solid ${timeColor}33` }}>
-                <Clock className="w-3.5 h-3.5" style={{ color: timeColor }} />
-                <span className="text-sm font-mono font-bold" style={{ color: timeColor }}>
-                  {isOverTime ? "+" : ""}{fmtTime(isOverTime ? elapsed - durationSecs : remaining)}
-                </span>
-              </div>
-              {!submitted && (
-                <span className="text-xs px-2 py-1 rounded-full" style={{ background: "var(--surface)", color: "var(--text-muted)" }}>
-                  {answeredCount}/{qCount}
-                </span>
-              )}
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {confirmed && (
+              <>
+                <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-full" style={{ background: isOverTime ? "#EF444422" : "var(--surface)", border: `1px solid ${timeColor}33` }}>
+                  <Clock className="w-3.5 h-3.5" style={{ color: timeColor }} />
+                  <span className="text-sm font-mono font-bold" style={{ color: timeColor }}>
+                    {isOverTime ? "+" : ""}{fmtTime(isOverTime ? elapsed - durationSecs : remaining)}
+                  </span>
+                </div>
+                {!submitted && (
+                  <button onClick={() => setShowPalette(v => !v)} className="flex items-center gap-1 px-2 py-1.5 rounded-xl text-xs font-semibold" style={{ background: "var(--surface)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
+                    <Grid3X3 className="w-3.5 h-3.5" />
+                    <span>{answeredCount}/{totalQ}</span>
+                  </button>
+                )}
+              </>
+            )}
+          </div>
         </div>
 
         <div className="mb-2">
@@ -360,10 +554,91 @@ PERSONALIZED STUDY RECOMMENDATIONS:
         )}
       </div>
 
+      {/* ── Question Palette Drawer ── */}
+      {showPalette && confirmed && !submitted && (
+        <div className="fixed inset-0 z-40 flex flex-col justify-end" style={{ background: "rgba(0,0,0,0.5)" }} onClick={() => setShowPalette(false)}>
+          <div className="rounded-t-3xl p-5" style={{ background: "var(--bg)", maxHeight: "60vh", overflowY: "auto" }} onClick={e => e.stopPropagation()}>
+            <div className="flex items-center justify-between mb-4">
+              <p className="text-sm font-bold" style={{ color: "var(--text)" }}>Question Palette</p>
+              <button onClick={() => setShowPalette(false)}><X className="w-4 h-4" style={{ color: "var(--text-muted)" }} /></button>
+            </div>
+            <div className="flex gap-3 mb-4 flex-wrap">
+              {[
+                { color: "#10B981", bg: "#10B98122", label: "Answered" },
+                { color: "#F59E0B", bg: "#F59E0B22", label: "Marked" },
+                { color: "var(--text-muted)", bg: "var(--surface)", label: "Not answered" },
+              ].map(item => (
+                <div key={item.label} className="flex items-center gap-1.5">
+                  <div className="w-3 h-3 rounded-sm" style={{ background: item.bg, border: `1px solid ${item.color}` }} />
+                  <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>{item.label}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {questions.map(q => {
+                const status = getQStatus(q.key);
+                const isActive = activeKey === q.key;
+                const colors = {
+                  answered: { bg: "#10B98122", border: "#10B98188", text: "#10B981" },
+                  marked:   { bg: "#F59E0B22", border: "#F59E0B88", text: "#F59E0B" },
+                  unanswered: { bg: "var(--surface)", border: "var(--border)", text: "var(--text-muted)" },
+                };
+                const c = isActive ? { bg: "#6366F122", border: "#6366F188", text: "#6366F1" } : colors[status];
+                return (
+                  <button key={q.key} onClick={() => { setTab("answers"); scrollToQuestion(q.key); }} className="w-10 h-8 rounded-lg text-xs font-bold" style={{ background: c.bg, border: `1px solid ${c.border}`, color: c.text }}>
+                    {q.label.replace("Q", "").slice(0, 4)}
+                  </button>
+                );
+              })}
+            </div>
+            {markedCount > 0 && (
+              <p className="text-xs mt-4" style={{ color: "#F59E0B" }}>⚑ {markedCount} question{markedCount > 1 ? "s" : ""} marked for review</p>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* ── Submit Confirmation Modal ── */}
+      {showConfirm && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center px-6" style={{ background: "rgba(0,0,0,0.6)" }}>
+          <div className="w-full max-w-sm rounded-3xl p-6" style={{ background: "var(--bg)", border: "1px solid var(--border)" }}>
+            <div className="text-4xl text-center mb-4">📋</div>
+            <h3 className="text-base font-bold text-center mb-2" style={{ color: "var(--text)" }}>Submit Exam?</h3>
+            <div className="rounded-2xl p-4 mb-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
+              <div className="flex justify-between text-xs mb-2">
+                <span style={{ color: "var(--text-muted)" }}>Answered</span>
+                <span className="font-bold" style={{ color: "#10B981" }}>{answeredCount} / {totalQ}</span>
+              </div>
+              <div className="flex justify-between text-xs mb-2">
+                <span style={{ color: "var(--text-muted)" }}>Marked for review</span>
+                <span className="font-bold" style={{ color: "#F59E0B" }}>{markedCount}</span>
+              </div>
+              <div className="flex justify-between text-xs">
+                <span style={{ color: "var(--text-muted)" }}>Not answered</span>
+                <span className="font-bold" style={{ color: "#EF4444" }}>{totalQ - answeredCount}</span>
+              </div>
+            </div>
+            {totalQ - answeredCount > 0 && (
+              <p className="text-xs text-center mb-4" style={{ color: "#F59E0B" }}>
+                ⚠️ {totalQ - answeredCount} question{totalQ - answeredCount > 1 ? "s" : ""} unanswered. You can go back and answer them.
+              </p>
+            )}
+            <div className="flex gap-3">
+              <button onClick={() => setShowConfirm(false)} className="flex-1 py-3 rounded-2xl text-sm font-semibold" style={{ background: "var(--surface)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
+                Go Back
+              </button>
+              <button onClick={doSubmit} className="flex-1 py-3 rounded-2xl text-sm font-bold" style={{ background: "#6366F1", color: "#fff" }}>
+                Submit Now
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ── Content ── */}
       <div className="flex-1 overflow-auto">
 
-        {/* Start screen */}
+        {/* ── Start Screen ── */}
         {!confirmed && (
           <div className="px-4 py-8 flex flex-col items-center gap-6 text-center max-w-sm mx-auto">
             <div className="text-6xl">📋</div>
@@ -376,12 +651,15 @@ PERSONALIZED STUDY RECOMMENDATIONS:
             <div className="w-full rounded-2xl p-4 text-left" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
               <p className="text-xs font-bold mb-3" style={{ color: "var(--accent)" }}>What to expect:</p>
               {[
-                "⏱ Live countdown timer",
-                "✍️ Answer sheet with numbered inputs",
+                "⏱ Live countdown timer — real exam conditions",
+                "📝 Dynamic answer sheet from actual paper",
+                "📷 OCR image upload for maths/diagrams",
+                "⚑ Mark questions for review",
+                "🗂 Question palette — jump to any question",
                 "💾 Auto-saves every 15 seconds",
-                "🤖 AI Examiner evaluation after submission",
-                "📊 Time management analysis",
-                "📈 Attempt history stored",
+                "🤖 AI Examiner marks your paper after submission",
+                "📊 Time management + improvement analysis",
+                "📈 All attempts stored in history",
               ].map(item => (
                 <p key={item} className="text-xs mb-1.5" style={{ color: "var(--text-muted)" }}>{item}</p>
               ))}
@@ -393,6 +671,9 @@ PERSONALIZED STUDY RECOMMENDATIONS:
                 </p>
               </div>
             )}
+            <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+              {totalQ > 0 ? `${totalQ} questions detected from paper` : "Loading questions…"}
+            </p>
             <button onClick={startExam} className="w-full py-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2" style={{ background: "var(--accent)", color: "var(--accent-fg)" }}>
               <Timer className="w-5 h-5" /> Start Exam
             </button>
@@ -402,7 +683,7 @@ PERSONALIZED STUDY RECOMMENDATIONS:
           </div>
         )}
 
-        {/* Paper text tab */}
+        {/* ── Paper Text Tab ── */}
         {confirmed && !submitted && tab === "paper" && (
           <div className="px-4 py-4">
             <div className="rounded-2xl p-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
@@ -416,45 +697,110 @@ PERSONALIZED STUDY RECOMMENDATIONS:
           </div>
         )}
 
-        {/* Answer sheet tab */}
+        {/* ── Answer Sheet Tab ── */}
         {confirmed && !submitted && tab === "answers" && (
           <div className="px-4 py-4">
             <div className="flex items-center justify-between mb-3">
-              <p className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>Answer Sheet — {qCount} questions detected</p>
-              <p className="text-xs" style={{ color: "var(--text-muted)" }}>{answeredCount} answered</p>
+              <p className="text-xs font-semibold" style={{ color: "var(--text-muted)" }}>
+                Answer Sheet — {totalQ} questions
+              </p>
+              <p className="text-xs" style={{ color: "var(--text-muted)" }}>{answeredCount} answered · {markedCount} marked</p>
             </div>
 
-            <div className="flex flex-col gap-3">
-              {Array.from({ length: qCount }, (_, i) => i + 1).map(q => {
-                const isActive = activeQ === q;
-                const hasAnswer = !!(answers[q]?.trim());
-                const tSpent = timePerQ[q] ?? 0;
+            <div className="flex flex-col gap-4">
+              {questions.map((q, idx) => {
+                const isActive = activeKey === q.key;
+                const hasAnswer = !!(answers[q.key]?.trim());
+                const isMarked = marked.has(q.key);
+                const tSpent = timePerQ[q.key] ?? 0;
+                const mode = modes[q.key] ?? "text";
+                const isOcrLoading = ocrLoading[q.key];
+
+                const borderColor = isActive ? "#6366F188" : hasAnswer ? "#10B98133" : isMarked ? "#F59E0B44" : "var(--border)";
+                const bgColor = isActive ? "#6366F108" : isMarked && !hasAnswer ? "#F59E0B08" : "var(--surface)";
+
                 return (
-                  <div key={q} className="rounded-2xl p-3" style={{ background: isActive ? `${("var(--accent)".startsWith("var") ? "#6366F1" : "var(--accent)")}11` : "var(--surface)", border: `1px solid ${isActive ? "#6366F188" : hasAnswer ? "#10B98133" : "var(--border)"}`, transition: "all 0.15s" }}>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="text-xs font-bold" style={{ color: isActive ? "var(--accent)" : hasAnswer ? "#10B981" : "var(--text-muted)" }}>Q{q}</span>
-                      <div className="flex items-center gap-2">
+                  <div key={q.key} id={`q-${q.key}`} className="rounded-2xl p-3" style={{ background: bgColor, border: `1px solid ${borderColor}`, transition: "all 0.15s", scrollMarginTop: "160px" }}>
+                    {/* Question header */}
+                    <div className="flex items-start justify-between mb-2 gap-2">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold" style={{ color: isActive ? "#6366F1" : hasAnswer ? "#10B981" : isMarked ? "#F59E0B" : "var(--text-muted)" }}>
+                            {q.label}
+                          </span>
+                          {q.marks > 0 && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "var(--border)", color: "var(--text-muted)" }}>[{q.marks} mark{q.marks !== 1 ? "s" : ""}]</span>}
+                          {isMarked && <span className="text-[10px]" style={{ color: "#F59E0B" }}>⚑ Review</span>}
+                        </div>
+                        {q.text && <p className="text-[11px] mt-0.5 leading-relaxed" style={{ color: "var(--text-muted)" }}>{q.text}</p>}
+                      </div>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
                         {tSpent > 0 && <span className="text-[10px]" style={{ color: "var(--text-muted)" }}><Timer style={{ width: 9, height: 9, display: "inline", marginRight: 2 }} />{fmtTime(tSpent)}</span>}
                         {hasAnswer && <CheckCircle2 className="w-3.5 h-3.5" style={{ color: "#10B981" }} />}
+                        <button onClick={() => toggleMark(q.key)} className="p-1 rounded-lg" style={{ background: isMarked ? "#F59E0B22" : "transparent" }} title="Mark for review">
+                          <Flag className="w-3.5 h-3.5" style={{ color: isMarked ? "#F59E0B" : "var(--text-muted)" }} />
+                        </button>
                       </div>
                     </div>
+
+                    {/* Mode toggle */}
+                    <div className="flex gap-1.5 mb-2">
+                      <button onClick={() => setMode(q.key, "text")} className="flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style={{ background: mode === "text" ? "#6366F122" : "var(--bg)", color: mode === "text" ? "#6366F1" : "var(--text-muted)", border: `1px solid ${mode === "text" ? "#6366F155" : "var(--border)"}` }}>
+                        <PenLine className="w-3 h-3" /> ✍ Type Answer
+                      </button>
+                      <button onClick={() => setMode(q.key, "ocr")} className="flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style={{ background: mode === "ocr" ? "#10B98122" : "var(--bg)", color: mode === "ocr" ? "#10B981" : "var(--text-muted)", border: `1px solid ${mode === "ocr" ? "#10B98155" : "var(--border)"}` }}>
+                        <Camera className="w-3 h-3" /> 📷 Upload Image
+                      </button>
+                    </div>
+
+                    {/* OCR mode */}
+                    {mode === "ocr" && (
+                      <div className="mb-2">
+                        <label className="flex flex-col items-center gap-2 py-4 rounded-xl cursor-pointer" style={{ border: "2px dashed var(--border)", background: "var(--bg)" }}>
+                          {isOcrLoading ? (
+                            <>
+                              <Loader2 className="w-5 h-5" style={{ color: "#10B981", animation: "ex-spin 1s linear infinite" }} />
+                              <span className="text-xs" style={{ color: "var(--text-muted)" }}>Reading image with OCR…</span>
+                            </>
+                          ) : (
+                            <>
+                              <Camera className="w-5 h-5" style={{ color: "var(--text-muted)" }} />
+                              <span className="text-xs" style={{ color: "var(--text-muted)" }}>Tap to upload handwritten answer</span>
+                              <span className="text-[10px]" style={{ color: "var(--text-muted)" }}>Supports maths, diagrams, graphs</span>
+                            </>
+                          )}
+                          <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => { if (e.target.files?.[0]) handleImageUpload(q.key, e.target.files[0]); }} />
+                        </label>
+                        {hasAnswer && (
+                          <p className="text-[10px] mt-1 px-1" style={{ color: "#10B981" }}>✓ OCR text extracted — review below</p>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Text answer area (always shown for editing) */}
                     <textarea
-                      className="exam-answer w-full resize-none outline-none text-sm"
-                      value={answers[q] ?? ""}
-                      onChange={e => setAnswers(prev => ({ ...prev, [q]: e.target.value }))}
-                      onFocus={() => handleQFocus(q)}
+                      className="exam-answer w-full resize-none text-sm"
+                      value={answers[q.key] ?? ""}
+                      onChange={e => setAnswers(prev => ({ ...prev, [q.key]: e.target.value }))}
+                      onFocus={() => handleQFocus(q.key)}
                       onBlur={handleQBlur}
-                      placeholder={`Answer for Q${q}…`}
+                      placeholder={mode === "ocr" ? "OCR text will appear here — you can also edit it…" : `Answer for ${q.label}…`}
                       rows={3}
-                      style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 10px", color: "var(--text)", fontSize: 13, fontFamily: "inherit", lineHeight: 1.5 }}
+                      style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 10px", color: "var(--text)", fontSize: 13, fontFamily: "inherit", lineHeight: 1.5, outline: "none", width: "100%" }}
                     />
+
+                    {/* Navigation between questions */}
+                    {idx < questions.length - 1 && (
+                      <button onClick={() => scrollToQuestion(questions[idx + 1].key)} className="w-full mt-2 py-1.5 rounded-xl text-xs" style={{ color: "var(--text-muted)", border: "1px solid var(--border)", background: "transparent" }}>
+                        Next → {questions[idx + 1].label}
+                      </button>
+                    )}
                   </div>
                 );
               })}
             </div>
 
             <div className="mt-6 flex flex-col gap-3">
-              <button onClick={handleSubmit} className="w-full py-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2" style={{ background: "#6366F1", color: "#fff" }}>
+              <button onClick={() => setShowConfirm(true)} className="w-full py-4 rounded-2xl text-base font-bold flex items-center justify-center gap-2" style={{ background: "#6366F1", color: "#fff" }}>
                 <Send className="w-4 h-4" /> Submit for AI Evaluation
               </button>
               <button onClick={handleRestart} className="w-full py-3 rounded-2xl text-sm flex items-center justify-center gap-2" style={{ background: "var(--surface)", color: "var(--text-muted)", border: "1px solid var(--border)" }}>
@@ -464,7 +810,7 @@ PERSONALIZED STUDY RECOMMENDATIONS:
           </div>
         )}
 
-        {/* Submitted / AI Report */}
+        {/* ── Results / AI Report ── */}
         {submitted && (
           <div className="px-4 py-4 flex flex-col gap-4">
 
@@ -472,30 +818,41 @@ PERSONALIZED STUDY RECOMMENDATIONS:
             <div className="rounded-2xl p-4 flex items-center gap-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
               <div className="text-4xl">📊</div>
               <div>
-                <p className="text-sm font-bold" style={{ color: "var(--text)" }}>Exam Complete</p>
-                <p className="text-xs" style={{ color: "var(--text-muted)" }}>{fmtTime(elapsed)} · {answeredCount}/{qCount} answered · {paper.totalMarks} marks</p>
+                <p className="text-sm font-bold" style={{ color: "var(--text)" }}>Exam Submitted</p>
+                <p className="text-xs" style={{ color: "var(--text-muted)" }}>{fmtTime(elapsed)} · {answeredCount}/{totalQ} answered · {paper.totalMarks} marks</p>
               </div>
             </div>
 
             {/* AI Loading */}
             {aiLoading && (
               <div className="rounded-2xl p-6 text-center" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
-                <Loader2 className="w-8 h-8 mx-auto mb-3" style={{ color: "#6366F1", animation: "ex-spin 1s linear infinite" }} />
+                <div className="text-4xl mb-3" style={{ animation: "pulse-slow 2s ease-in-out infinite" }}>🐢</div>
                 <p className="text-sm font-semibold" style={{ color: "var(--text)" }}>AI Examiner is evaluating your paper…</p>
-                <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>This may take 10–30 seconds</p>
+                <p className="text-xs mt-1" style={{ color: "var(--text-muted)" }}>This may take 15–45 seconds</p>
               </div>
             )}
 
             {/* AI Error */}
-            {aiError && (
+            {aiError && !aiLoading && (
               <div className="rounded-2xl p-4 flex items-start gap-3" style={{ background: "#EF444411", border: "1px solid #EF444433" }}>
                 <AlertCircle className="w-4 h-4 flex-shrink-0 mt-0.5" style={{ color: "#EF4444" }} />
                 <p className="text-sm" style={{ color: "#EF4444" }}>{aiError}</p>
               </div>
             )}
 
+            {/* Pending Evaluation */}
+            {pendingEval && aiReport && !aiLoading && (
+              <div className="rounded-2xl p-5 text-center" style={{ background: "#F59E0B11", border: "1px solid #F59E0B33" }}>
+                <div className="text-4xl mb-3">🐢</div>
+                <p className="text-sm font-bold mb-1" style={{ color: "#F59E0B" }}>Tortoise AI is resting</p>
+                <p className="text-xs leading-relaxed" style={{ color: "var(--text-muted)" }}>
+                  Your answers are saved safely. AI evaluation will retry automatically when the service recovers.
+                </p>
+              </div>
+            )}
+
             {/* AI Report */}
-            {aiReport && !aiLoading && (
+            {aiReport && !aiLoading && !pendingEval && (
               <div className="rounded-2xl p-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <div className="flex items-center gap-2 mb-3">
                   <Trophy className="w-4 h-4" style={{ color: "#F59E0B" }} />
@@ -507,31 +864,32 @@ PERSONALIZED STUDY RECOMMENDATIONS:
               </div>
             )}
 
-            {/* Time Management */}
+            {/* Time Analysis */}
             {Object.keys(timePerQ).length > 0 && (
               <div className="rounded-2xl p-4" style={{ background: "var(--surface)", border: "1px solid var(--border)" }}>
                 <p className="text-sm font-bold mb-3" style={{ color: "var(--text)" }}>⏱ Time Management</p>
                 <div className="flex flex-col gap-2">
                   {Object.entries(timePerQ)
                     .sort((a, b) => Number(b[1]) - Number(a[1]))
-                    .slice(0, 10)
-                    .map(([q, t]) => {
-                      const expectedPerQ = Math.round(durationSecs / qCount);
+                    .slice(0, 15)
+                    .map(([k, t]) => {
+                      const expectedPerQ = Math.round(durationSecs / Math.max(totalQ, 1));
                       const sp = speedLabel(t, expectedPerQ);
+                      const qLabel = questions.find(q => q.key === k)?.label ?? `Q${k}`;
                       return (
-                        <div key={q} className="flex items-center gap-3">
-                          <span className="text-xs font-bold w-6" style={{ color: "var(--text-muted)" }}>Q{q}</span>
+                        <div key={k} className="flex items-center gap-3">
+                          <span className="text-xs font-bold w-12 flex-shrink-0" style={{ color: "var(--text-muted)" }}>{qLabel}</span>
                           <div className="flex-1 h-1.5 rounded-full" style={{ background: "var(--border)" }}>
                             <div style={{ width: `${Math.min(100, (t / Math.max(expectedPerQ * 2, 1)) * 100)}%`, height: "100%", background: sp.color, borderRadius: "999px" }} />
                           </div>
-                          <span className="text-xs w-16 text-right" style={{ color: "var(--text-muted)" }}>{fmtTime(t)}</span>
-                          <span className="text-[10px]">{sp.icon}</span>
+                          <span className="text-xs w-14 text-right flex-shrink-0" style={{ color: "var(--text-muted)" }}>{fmtTime(t)}</span>
+                          <span className="text-[10px] flex-shrink-0">{sp.icon}</span>
                         </div>
                       );
                     })}
                 </div>
                 <p className="text-xs mt-3" style={{ color: "var(--text-muted)" }}>
-                  Expected per question: {fmtTime(Math.round(durationSecs / qCount))}
+                  Expected per question: {fmtTime(Math.round(durationSecs / Math.max(totalQ, 1)))} · Total: {fmtTime(elapsed)}
                 </p>
               </div>
             )}
@@ -551,9 +909,19 @@ PERSONALIZED STUDY RECOMMENDATIONS:
                   <div key={i} style={{ padding: "12px 16px", borderTop: "1px solid var(--border)", background: "var(--bg)" }}>
                     <div className="flex items-center justify-between mb-1">
                       <p className="text-xs font-bold" style={{ color: "var(--text)" }}>Attempt #{attempts.length - i}</p>
-                      <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>{new Date(att.submittedAt).toLocaleDateString()}</p>
+                      <div className="flex items-center gap-2">
+                        {att.pendingEvaluation && <span className="text-[10px] px-1.5 py-0.5 rounded" style={{ background: "#F59E0B22", color: "#F59E0B" }}>PENDING</span>}
+                        <p className="text-[10px]" style={{ color: "var(--text-muted)" }}>{new Date(att.submittedAt).toLocaleDateString()}</p>
+                      </div>
                     </div>
-                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>{fmtTime(att.elapsedSeconds)} · {Object.values(att.answers).filter(a => a.trim()).length} answered</p>
+                    <p className="text-xs" style={{ color: "var(--text-muted)" }}>
+                      {fmtTime(att.elapsedSeconds)} · {att.answeredCount}/{att.questionCount} answered
+                    </p>
+                    {att.aiReport && !att.pendingEvaluation && (
+                      <p className="text-[10px] mt-1 line-clamp-2" style={{ color: "var(--text-muted)" }}>
+                        {att.aiReport.slice(0, 120)}…
+                      </p>
+                    )}
                   </div>
                 ))}
               </div>

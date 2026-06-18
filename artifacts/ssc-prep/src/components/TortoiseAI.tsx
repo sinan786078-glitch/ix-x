@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { X, Send, Loader2, RefreshCw } from "lucide-react";
+import { X, Send, Loader2 } from "lucide-react";
 import { storage } from "../lib/storage";
 import { computeReadiness } from "../lib/readinessEngine";
 import { SUBJECTS } from "../data/syllabusData";
@@ -195,9 +195,6 @@ export default function TortoiseAI({ currentSubject }: { currentSubject?: string
                     {loading ? "Thinking slowly... 🐢" : "Knows your study data · personalized help"}
                   </p>
                 </div>
-                <button onClick={clearChat} className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors" title="Clear chat">
-                  <RefreshCw className="w-4 h-4" />
-                </button>
                 <button onClick={() => setOpen(false)} className="text-white/60 hover:text-white p-1.5 rounded-lg hover:bg-white/10 transition-colors">
                   <X className="w-5 h-5" />
                 </button>
