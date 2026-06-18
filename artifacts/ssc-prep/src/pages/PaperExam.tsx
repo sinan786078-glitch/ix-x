@@ -37,6 +37,7 @@ interface ParsedQuestion {
   parent?: string;
   parentText?: string;
   isSubQ: boolean;
+  hasSubQuestions?: boolean; // true = context-only header, no answer box
   suggestOCR: boolean;
   type: "mcq" | "short" | "long" | "essay" | "numerical";
 }
@@ -230,12 +231,19 @@ function parsePaperQuestions(fullText: string, subject: string): ParsedQuestion[
     }));
   }
 
+  // Deduplicate
   const seen = new Set<string>();
-  return questions.filter(q => {
+  const deduped = questions.filter(q => {
     if (seen.has(q.key)) return false;
     seen.add(q.key);
     return true;
   });
+
+  // Mark parent questions that have sub-questions — they become context-only headers
+  const parentKeysWithSubs = new Set(deduped.filter(q => q.isSubQ).map(q => q.parent!));
+  return deduped.map(q =>
+    !q.isSubQ && parentKeysWithSubs.has(q.key) ? { ...q, hasSubQuestions: true } : q
+  );
 }
 
 async function runOCR(imageFile: File): Promise<string> {
@@ -289,8 +297,9 @@ export default function PaperExam() {
   const remaining = Math.max(0, durationSecs - elapsed);
   const pct = Math.max(0, (remaining / durationSecs) * 100);
   const isOverTime = elapsed > durationSecs;
-  const answeredCount = Object.values(answers).filter(a => a.trim()).length;
-  const totalQ = questions.length;
+  const leafQuestions = questions.filter(q => !q.hasSubQuestions);
+  const answeredCount = leafQuestions.filter(q => answers[q.key]?.trim()).length;
+  const totalQ = leafQuestions.length;
 
   useEffect(() => {
     if (!paper) return;
@@ -641,7 +650,7 @@ READINESS SCORE: X / 10
               ))}
             </div>
             <div className="flex flex-wrap gap-2">
-              {questions.map(q => {
+              {leafQuestions.map(q => {
                 const status = getQStatus(q.key);
                 const isActive = activeKey === q.key;
                 const colors = {
@@ -775,31 +784,67 @@ READINESS SCORE: X / 10
 
             <div className="flex flex-col gap-4">
               {questions.map((q, idx) => {
+                const sectionChanged = q.section && (idx === 0 || questions[idx - 1].section !== q.section);
+
+                // ── PARENT CONTEXT HEADER (has sub-questions — no answer box) ──
+                if (q.hasSubQuestions) {
+                  return (
+                    <div key={q.key} id={`q-${q.key}`} style={{ scrollMarginTop: "160px" }}>
+                      {sectionChanged && (
+                        <div className="mb-2 px-2 py-1.5 rounded-lg" style={{ background: "#6366F115", border: "1px solid #6366F130" }}>
+                          <p className="text-[11px] font-bold tracking-widest uppercase" style={{ color: "#6366F1" }}>📑 {q.section}</p>
+                        </div>
+                      )}
+                      <div className="rounded-2xl p-3" style={{ background: "#6366F108", border: "1px solid #6366F130" }}>
+                        <div className="flex items-center gap-2 mb-2">
+                          <span className="text-sm font-bold" style={{ color: "#6366F1" }}>{q.label}</span>
+                          {q.marks > 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded-md font-bold" style={{ background: "#F59E0B22", color: "#F59E0B", border: "1px solid #F59E0B44" }}>
+                              {q.marks} mark{q.marks !== 1 ? "s" : ""}
+                            </span>
+                          )}
+                          <span className="text-[9px] px-1.5 py-0.5 rounded-md uppercase tracking-wide font-semibold" style={{ background: "#6366F122", color: "#6366F1", border: "1px solid #6366F133" }}>
+                            {q.text ? "multi-part" : q.type}
+                          </span>
+                        </div>
+                        {q.text && (
+                          <p className="text-xs leading-relaxed font-medium mb-1" style={{ color: "var(--text)" }}>{q.text}</p>
+                        )}
+                        {q.instruction && q.instruction !== q.text && (
+                          <p className="text-[11px] leading-relaxed" style={{ color: "var(--text-muted)" }}>📌 {q.instruction}</p>
+                        )}
+                        <p className="text-[10px] mt-2 font-semibold uppercase tracking-wide" style={{ color: "#6366F1" }}>↓ Answer each part below</p>
+                      </div>
+                    </div>
+                  );
+                }
+
+                // ── LEAF QUESTION (sub-question or standalone — gets answer box) ──
                 const isActive = activeKey === q.key;
                 const hasAnswer = !!(answers[q.key]?.trim());
                 const isMarked = marked.has(q.key);
                 const tSpent = timePerQ[q.key] ?? 0;
                 const mode = modes[q.key] ?? "text";
                 const isOcrLoading = ocrLoading[q.key];
-
                 const borderColor = isActive ? "#6366F188" : hasAnswer ? "#10B98133" : isMarked ? "#F59E0B44" : "var(--border)";
                 const bgColor = isActive ? "#6366F108" : isMarked && !hasAnswer ? "#F59E0B08" : "var(--surface)";
 
+                // Find the next leaf question for navigation
+                const nextLeaf = questions.slice(idx + 1).find(nq => !nq.hasSubQuestions);
+
                 return (
                   <div key={q.key} id={`q-${q.key}`} className="rounded-2xl p-3" style={{ background: bgColor, border: `1px solid ${borderColor}`, transition: "all 0.15s", scrollMarginTop: "160px" }}>
-                    {/* Section header — shown when section changes */}
-                    {q.section && (idx === 0 || questions[idx - 1].section !== q.section) && (
+                    {/* Section header — only if section changes and parent didn't already show it */}
+                    {sectionChanged && !q.isSubQ && (
                       <div className="mb-3 -mx-1 px-2 py-1.5 rounded-lg" style={{ background: "#6366F115", border: "1px solid #6366F130" }}>
-                        <p className="text-[11px] font-bold tracking-widest uppercase" style={{ color: "#6366F1" }}>
-                          📑 {q.section}
-                        </p>
+                        <p className="text-[11px] font-bold tracking-widest uppercase" style={{ color: "#6366F1" }}>📑 {q.section}</p>
                       </div>
                     )}
 
-                    {/* Parent instruction — shown for sub-questions */}
+                    {/* Parent context — shown for sub-questions (their parent is a header above) */}
                     {q.isSubQ && q.parentText && (
                       <div className="mb-2 p-2 rounded-lg" style={{ background: "var(--bg)", border: "1px solid var(--border)" }}>
-                        <p className="text-[10px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--text-muted)" }}>📋 Instruction</p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wide mb-0.5" style={{ color: "var(--text-muted)" }}>📋 Context</p>
                         <p className="text-[11px] leading-relaxed" style={{ color: "var(--text)" }}>{q.parentText}</p>
                       </div>
                     )}
@@ -821,17 +866,8 @@ READINESS SCORE: X / 10
                           </span>
                           {isMarked && <span className="text-[10px] font-semibold" style={{ color: "#F59E0B" }}>⚑ Review</span>}
                         </div>
-                        {/* Full question text */}
                         {q.text && (
-                          <p className="text-xs leading-relaxed font-medium" style={{ color: "var(--text)" }}>
-                            {q.text}
-                          </p>
-                        )}
-                        {/* Instruction (for parent questions with sub-questions) */}
-                        {!q.isSubQ && q.instruction && q.instruction !== q.text && (
-                          <p className="text-[11px] mt-1 leading-relaxed" style={{ color: "var(--text-muted)" }}>
-                            📌 {q.instruction}
-                          </p>
+                          <p className="text-xs leading-relaxed font-medium" style={{ color: "var(--text)" }}>{q.text}</p>
                         )}
                       </div>
                       <div className="flex items-center gap-1.5 flex-shrink-0 ml-2">
@@ -843,18 +879,20 @@ READINESS SCORE: X / 10
                       </div>
                     </div>
 
-                    {/* Mode toggle */}
+                    {/* Mode toggle — OCR only for applicable subjects */}
                     <div className="flex gap-1.5 mb-2">
                       <button onClick={() => setMode(q.key, "text")} className="flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style={{ background: mode === "text" ? "#6366F122" : "var(--bg)", color: mode === "text" ? "#6366F1" : "var(--text-muted)", border: `1px solid ${mode === "text" ? "#6366F155" : "var(--border)"}` }}>
                         <PenLine className="w-3 h-3" /> ✍ Type Answer
                       </button>
-                      <button onClick={() => setMode(q.key, "ocr")} className="flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style={{ background: mode === "ocr" ? "#10B98122" : "var(--bg)", color: mode === "ocr" ? "#10B981" : "var(--text-muted)", border: `1px solid ${mode === "ocr" ? "#10B98155" : "var(--border)"}` }}>
-                        <Camera className="w-3 h-3" /> 📷 Upload Image
-                      </button>
+                      {q.suggestOCR && (
+                        <button onClick={() => setMode(q.key, "ocr")} className="flex-1 py-1.5 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5" style={{ background: mode === "ocr" ? "#10B98122" : "var(--bg)", color: mode === "ocr" ? "#10B981" : "var(--text-muted)", border: `1px solid ${mode === "ocr" ? "#10B98155" : "var(--border)"}` }}>
+                          <Camera className="w-3 h-3" /> 📷 Upload Image
+                        </button>
+                      )}
                     </div>
 
-                    {/* OCR mode */}
-                    {mode === "ocr" && (
+                    {/* OCR upload zone */}
+                    {mode === "ocr" && q.suggestOCR && (
                       <div className="mb-2">
                         <label className="flex flex-col items-center gap-2 py-4 rounded-xl cursor-pointer" style={{ border: "2px dashed var(--border)", background: "var(--bg)" }}>
                           {isOcrLoading ? (
@@ -871,13 +909,11 @@ READINESS SCORE: X / 10
                           )}
                           <input type="file" accept="image/*" capture="environment" className="hidden" onChange={e => { if (e.target.files?.[0]) handleImageUpload(q.key, e.target.files[0]); }} />
                         </label>
-                        {hasAnswer && (
-                          <p className="text-[10px] mt-1 px-1" style={{ color: "#10B981" }}>✓ OCR text extracted — review below</p>
-                        )}
+                        {hasAnswer && <p className="text-[10px] mt-1 px-1" style={{ color: "#10B981" }}>✓ OCR text extracted — review below</p>}
                       </div>
                     )}
 
-                    {/* Text answer area (always shown for editing) */}
+                    {/* Answer textarea */}
                     <textarea
                       className="exam-answer w-full resize-none text-sm"
                       value={answers[q.key] ?? ""}
@@ -885,14 +921,14 @@ READINESS SCORE: X / 10
                       onFocus={() => handleQFocus(q.key)}
                       onBlur={handleQBlur}
                       placeholder={mode === "ocr" ? "OCR text will appear here — you can also edit it…" : `Answer for ${q.label}…`}
-                      rows={3}
+                      rows={q.type === "essay" ? 8 : q.type === "long" ? 5 : 3}
                       style={{ background: "var(--bg)", border: "1px solid var(--border)", borderRadius: 10, padding: "8px 10px", color: "var(--text)", fontSize: 13, fontFamily: "inherit", lineHeight: 1.5, outline: "none", width: "100%" }}
                     />
 
-                    {/* Navigation between questions */}
-                    {idx < questions.length - 1 && (
-                      <button onClick={() => scrollToQuestion(questions[idx + 1].key)} className="w-full mt-2 py-1.5 rounded-xl text-xs" style={{ color: "var(--text-muted)", border: "1px solid var(--border)", background: "transparent" }}>
-                        Next → {questions[idx + 1].label}
+                    {/* Next question navigation */}
+                    {nextLeaf && (
+                      <button onClick={() => scrollToQuestion(nextLeaf.key)} className="w-full mt-2 py-1.5 rounded-xl text-xs" style={{ color: "var(--text-muted)", border: "1px solid var(--border)", background: "transparent" }}>
+                        Next → {nextLeaf.label}
                       </button>
                     )}
                   </div>

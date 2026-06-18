@@ -3,6 +3,7 @@ import { useLocation } from "wouter";
 import { getCurrentUser, isAdmin, signOut } from "../lib/auth";
 import {
   getAllUsers, postAnnouncement, getAnnouncements,
+  unpublishAnnouncement, republishAnnouncement, deleteAnnouncement,
   writeAdminAnalytics,
   type UserDoc,
 } from "../lib/cloudSync";
@@ -87,6 +88,32 @@ export default function AdminPanel() {
   const [annTitle, setAnnTitle] = useState("");
   const [annBody,  setAnnBody]  = useState("");
   const [annSent,  setAnnSent]  = useState(false);
+
+  // Announcement action state
+  const [annActionLoading, setAnnActionLoading] = useState<string | null>(null);
+  const [annDeleteConfirm, setAnnDeleteConfirm] = useState<string | null>(null);
+
+  async function handleUnpublish(id: string) {
+    setAnnActionLoading(id);
+    try {
+      await unpublishAnnouncement(id);
+      setAnnouncements(prev => prev.map(a => a.id === id ? { ...a, active: false } : a));
+    } finally { setAnnActionLoading(null); }
+  }
+  async function handleRepublish(id: string) {
+    setAnnActionLoading(id);
+    try {
+      await republishAnnouncement(id);
+      setAnnouncements(prev => prev.map(a => a.id === id ? { ...a, active: true } : a));
+    } finally { setAnnActionLoading(null); }
+  }
+  async function handleDeleteAnnouncement(id: string) {
+    setAnnActionLoading(id);
+    try {
+      await deleteAnnouncement(id);
+      setAnnouncements(prev => prev.filter(a => a.id !== id));
+    } finally { setAnnActionLoading(null); setAnnDeleteConfirm(null); }
+  }
 
   // Chat tab state
   const [doraChats, setDoraChats]             = useState<DoraChatMeta[]>([]);
@@ -398,19 +425,60 @@ export default function AdminPanel() {
                 </button>
               </div>
             </div>
-            <p style={{ fontSize:12, color:"#52525B" }}>Recent announcements</p>
+            <p style={{ fontSize:12, color:"#52525B" }}>Recent announcements ({announcements.length})</p>
+
+            {/* Delete confirmation overlay */}
+            {annDeleteConfirm && (
+              <div style={{ position:"fixed", inset:0, zIndex:9999, background:"rgba(0,0,0,0.75)", display:"flex", alignItems:"center", justifyContent:"center", padding:"0 24px" }}>
+                <div style={{ background:"#18181B", border:"1px solid rgba(255,255,255,0.1)", borderRadius:24, padding:24, width:"100%", maxWidth:340 }}>
+                  <div style={{ fontSize:36, textAlign:"center", marginBottom:12 }}>🗑️</div>
+                  <p style={{ fontSize:15, fontWeight:700, color:"#fff", textAlign:"center", margin:"0 0 8px" }}>Delete Announcement?</p>
+                  <p style={{ fontSize:12, color:"#71717A", textAlign:"center", lineHeight:1.55, margin:"0 0 20px" }}>
+                    This is permanent and cannot be undone. The announcement will be removed for all users.
+                  </p>
+                  <div style={{ display:"flex", gap:10 }}>
+                    <button onClick={() => setAnnDeleteConfirm(null)} style={{ flex:1, padding:"11px 0", borderRadius:14, border:"1px solid rgba(255,255,255,0.1)", background:"transparent", color:"#A1A1AA", fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit" }}>
+                      Cancel
+                    </button>
+                    <button onClick={() => handleDeleteAnnouncement(annDeleteConfirm)} disabled={!!annActionLoading} style={{ flex:1, padding:"11px 0", borderRadius:14, border:"none", background:"#EF4444", color:"#fff", fontSize:13, fontWeight:700, cursor:annActionLoading ? "default" : "pointer", fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:6 }}>
+                      {annActionLoading === annDeleteConfirm ? <Loader2 style={{ width:14, height:14, animation:"adm-spin 1s linear infinite" }} /> : <Trash2 style={{ width:14, height:14 }} />}
+                      {annActionLoading === annDeleteConfirm ? "Deleting…" : "Yes, Delete"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
+
             {announcements.map(a => (
               <div key={a.id} style={glassCard}>
-                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8 }}>
-                  <div>
+                <div style={{ display:"flex", justifyContent:"space-between", alignItems:"flex-start", gap:8, marginBottom:8 }}>
+                  <div style={{ flex:1 }}>
                     <p style={{ fontSize:14, fontWeight:700, color:"#fff" }}>{a.title}</p>
                     <p style={{ fontSize:12, color:"#A1A1AA", marginTop:4, lineHeight:1.5 }}>{a.body}</p>
                   </div>
-                  {a.active && <span style={{ fontSize:10, fontWeight:700, color:"#10B981", background:"rgba(16,185,129,0.15)", border:"1px solid rgba(16,185,129,0.3)", borderRadius:6, padding:"2px 8px", flexShrink:0 }}>LIVE</span>}
+                  <span style={{ fontSize:10, fontWeight:700, flexShrink:0, borderRadius:6, padding:"2px 8px", ...(a.active ? { color:"#10B981", background:"rgba(16,185,129,0.15)", border:"1px solid rgba(16,185,129,0.3)" } : { color:"#71717A", background:"rgba(113,113,122,0.15)", border:"1px solid rgba(113,113,122,0.3)" }) }}>
+                    {a.active ? "LIVE" : "HIDDEN"}
+                  </span>
                 </div>
                 {a.createdAt?.seconds && (
-                  <p style={{ fontSize:10, color:"#52525B", marginTop:8 }}>{new Date(a.createdAt.seconds * 1000).toLocaleString()}</p>
+                  <p style={{ fontSize:10, color:"#52525B", marginBottom:10 }}>{new Date(a.createdAt.seconds * 1000).toLocaleString()}</p>
                 )}
+                <div style={{ display:"flex", gap:8 }}>
+                  {a.active ? (
+                    <button onClick={() => handleUnpublish(a.id)} disabled={annActionLoading === a.id} style={{ flex:1, padding:"8px 0", borderRadius:10, border:"1px solid rgba(245,158,11,0.3)", background:"rgba(245,158,11,0.08)", color:"#F59E0B", fontSize:12, fontWeight:600, cursor:annActionLoading === a.id ? "default" : "pointer", fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:5 }}>
+                      {annActionLoading === a.id ? <Loader2 style={{ width:12, height:12, animation:"adm-spin 1s linear infinite" }} /> : "⏸"}
+                      Unpublish
+                    </button>
+                  ) : (
+                    <button onClick={() => handleRepublish(a.id)} disabled={annActionLoading === a.id} style={{ flex:1, padding:"8px 0", borderRadius:10, border:"1px solid rgba(16,185,129,0.3)", background:"rgba(16,185,129,0.08)", color:"#10B981", fontSize:12, fontWeight:600, cursor:annActionLoading === a.id ? "default" : "pointer", fontFamily:"inherit", display:"flex", alignItems:"center", justifyContent:"center", gap:5 }}>
+                      {annActionLoading === a.id ? <Loader2 style={{ width:12, height:12, animation:"adm-spin 1s linear infinite" }} /> : "▶"}
+                      Republish
+                    </button>
+                  )}
+                  <button onClick={() => setAnnDeleteConfirm(a.id)} disabled={!!annActionLoading} style={{ padding:"8px 14px", borderRadius:10, border:"1px solid rgba(239,68,68,0.3)", background:"rgba(239,68,68,0.08)", color:"#EF4444", fontSize:12, fontWeight:600, cursor:annActionLoading ? "default" : "pointer", fontFamily:"inherit", display:"flex", alignItems:"center", gap:5 }}>
+                    <Trash2 style={{ width:12, height:12 }} /> Delete
+                  </button>
+                </div>
               </div>
             ))}
           </div>

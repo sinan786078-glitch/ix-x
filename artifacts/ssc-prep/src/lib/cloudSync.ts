@@ -3,6 +3,7 @@ import {
   setDoc,
   getDoc,
   updateDoc,
+  deleteDoc,
   serverTimestamp,
   collection,
   getDocs,
@@ -193,6 +194,18 @@ export async function getAnnouncements() {
   const q    = query(collection(db, "announcements"), orderBy("createdAt", "desc"), limit(20));
   const snap = await getDocs(q);
   return snap.docs.map(d => ({ id: d.id, ...d.data() }));
+}
+
+export async function unpublishAnnouncement(id: string) {
+  await updateDoc(doc(db, "announcements", id), { active: false });
+}
+
+export async function republishAnnouncement(id: string) {
+  await updateDoc(doc(db, "announcements", id), { active: true });
+}
+
+export async function deleteAnnouncement(id: string) {
+  await deleteDoc(doc(db, "announcements", id));
 }
 
 export function subscribeToAnnouncements(

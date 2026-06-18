@@ -1,0 +1,366 @@
+* Correct board-paper structure (your big fix)
+* Proper sub-question rendering with separate inputs
+* No flattening (very important)
+* OCR rules (kept inside paper system only)
+* Admin announcement fix (add delete/unlive)
+* “keep iterating until aligned” instruction
+* No duplication / no rebuild
+
+⸻
+
+🚨 PAPER EXAM SYSTEM FIX — STRICT UPGRADE PROMPT (FINAL)
+
+⚠️ GLOBAL RULE (DO NOT BREAK ANYTHING)
+
+This is an EXISTING SYSTEM.
+
+You must:
+
+* Analyze current Papers implementation first
+* Only UPGRADE existing logic
+* DO NOT create new Paper module
+* DO NOT duplicate UI or routes
+* DO NOT generate fake questions
+* DO NOT flatten structure
+
+👉 VIEW PAPER and DATA STORAGE must remain unchanged
+
+Only modify:
+➡ “START FULL PAPER EXAM” feature
+
+⸻
+
+📄 1. CORE ISSUE TO FIX
+
+Current problem:
+
+❌ Paper is rendered as flat structure:
+Q1 → Answer box
+Q2 → Answer box
+
+❌ Sub-questions are ignored
+❌ Instructions are not properly shown
+❌ Marks not tied to inputs
+❌ No board-style layout
+
+⸻
+
+🧠 2. REQUIRED FIX — PAPER DIGESTION ENGINE (CRITICAL)
+
+Before exam starts:
+
+You MUST convert raw paper into structured hierarchy.
+
+REQUIRED STRUCTURE:
+
+QuestionBlock = {
+  section: string,
+  questionNumber: string,
+  marks: number,
+  instruction: string,
+  fullQuestionText: string,
+  subQuestions: [
+    {
+      id: string,
+      label: "a | b | c",
+      text: string,
+      marks: number,
+      type: "mcq" | "short" | "long" | "numerical" | "essay"
+    }
+  ]
+}
+
+⸻
+
+🚫 CRITICAL RULE
+
+DO NOT:
+
+* Flatten sub-questions
+* Merge questions
+* Ignore marks
+* Ignore instructions
+
+EVERY question must remain intact exactly as paper.
+
+⸻
+
+🧾 3. UI RENDER RULE (MOST IMPORTANT FIX)
+
+Each sub-question MUST render independently.
+
+REQUIRED UI STRUCTURE:
+
+For EVERY sub-question:
+
+✔ Full Question Context first
+✔ Sub-question text
+✔ Marks
+✔ THEN answer input
+
+⸻
+
+EXAMPLE OUTPUT (MANDATORY FORMAT)
+
+SECTION A
+
+Q1 (4 marks)
+Read the passage carefully:
+
+(a) What is photosynthesis?
+✍ Answer Box
+📷 Upload OCR (optional)
+
+(b) Why is it important?
+✍ Answer Box
+📷 Upload OCR (optional)
+
+⸻
+
+❌ WRONG FORMAT (DO NOT DO THIS)
+
+Q1 → Answer box
+Q2 → Answer box
+
+⸻
+
+🧠 4. EXAM MODE LOGIC
+
+On:
+
+▶ Start Full Paper Exam
+
+System must:
+
+1. Load real paper
+2. Run Paper Digestion Engine
+3. Build hierarchical structure
+4. Render sub-question UI dynamically
+5. Attach answers to:
+
+questionId + subQuestionId
+
+⸻
+
+⏱ 5. TIMER SYSTEM
+
+* Use official exam duration from paper
+* Show:
+    ⏱ Time Remaining (always visible)
+
+Track:
+
+* total time
+* per question time
+* revisit time
+
+⸻
+
+📷 6. OCR SYSTEM (STRICT RULE ENGINE)
+
+PRIMARY OCR:
+
+* Tesseract.js
+
+FALLBACK:
+
+* Tesseract OCR
+
+⸻
+
+OCR ONLY FOR:
+
+* Mathematics
+* Geometry
+* Algebra
+* Graphs
+* Numerical solutions
+* Handwritten calculations
+
+⸻
+
+DO NOT USE OCR FOR:
+
+* Essays
+* Letters
+* Grammar
+* History
+* Geography
+* Science theory
+* Civics
+* Typed answers
+
+⸻
+
+USER MUST SEE BOTH OPTIONS:
+
+* ✍ Type Answer (default)
+* 📷 Upload Image (OCR optional)
+
+⸻
+
+🤖 7. AI EXAMINER (POST SUBMISSION)
+
+After submit:
+
+For EACH sub-question:
+
+* Evaluate answer
+* Assign marks
+* Show mistakes
+* Show ideal answer
+* Explain deductions
+
+Final report:
+
+* Total marks
+* Percentage
+* Grade
+* Pass/Fail
+* Weak topics
+* Suggestions
+
+⸻
+
+📊 8. TIME ANALYSIS ENGINE
+
+Track:
+
+* time per question
+* time per sub-question
+* idle time
+* revisit time
+
+Compare:
+
+Expected vs Actual time
+
+Classify:
+
+🚀 Fast
+⚠ Slow
+❌ Very slow
+
+⸻
+
+💾 9. AUTO SAVE + RESUME
+
+Must support:
+
+* continuous auto-save
+* resume exact question + sub-question
+* restore timer state
+
+⸻
+
+🗄 10. FIREBASE STORAGE
+
+Store:
+
+* answers per sub-question
+* OCR results
+* images
+* timing data
+* AI evaluation
+* attempts history
+
+Structure:
+
+attempts/{userId}/{paperId}/{attemptId}
+
+⸻
+
+🧾 11. ATTEMPT SYSTEM
+
+* Each submission creates NEW attempt
+* Never overwrite previous attempts
+* Show attempt history
+
+⸻
+
+🔔 12. ADMIN ANNOUNCEMENT FIX (NEW REQUIREMENT)
+
+Currently admin cannot manage live announcements.
+
+ADD:
+
+Admin Controls:
+
+* Publish announcement (already exists)
+* ❗ NEW: “Unpublish”
+* ❗ NEW: “Delete Announcement”
+
+⸻
+
+RULES:
+
+* Unpublish → hides from users but keeps data
+* Delete → permanently removes
+* Must not break past notifications
+
+⸻
+
+📡 13. NOTIFICATION IMPACT
+
+If announcement is:
+
+* Published → send notification
+* Unpublished → no notification
+* Deleted → no action
+
+⸻
+
+🔐 14. IMPORTANT CONSTRAINT
+
+DO NOT:
+
+* break Firebase auth
+* break Papers system
+* create duplicate admin pages
+* modify unrelated modules
+
+⸻
+
+🔁 15. SELF VALIDATION RULE (IMPORTANT)
+
+Before finishing:
+
+You MUST verify:
+
+✔ Paper is NOT flattened
+✔ Sub-questions have individual inputs
+✔ OCR rules applied correctly
+✔ Admin announcements include unpublish/delete
+✔ No duplicate modules created
+✔ Existing system preserved
+
+If NOT aligned → FIX AGAIN before stopping.
+
+⸻
+
+📌 FINAL OUTPUT REQUIRED
+
+After implementation provide:
+
+1. Files changed
+2. Files added
+3. Paper parser logic
+4. Exam UI structure
+5. OCR routing logic
+6. Firebase schema changes
+7. Admin announcement update
+8. Timer system design
+9. Validation confirmation
+
+⸻
+
+🚀 END GOAL
+
+A real board-exam simulator:
+
+✔ Proper question hierarchy
+✔ Real sub-question answering
+✔ OCR only when needed
+✔ Accurate AI examiner
+✔ Full timing analytics
+✔ Clean admin controls
